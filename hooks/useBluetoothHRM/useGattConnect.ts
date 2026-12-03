@@ -376,12 +376,14 @@ export const useGattConnect = ({
       try {
         connectedDeviceRef.current = device
 
-        if (!isReconnect) {
-          setStatus(BluetoothConnectionStatus.CONNECTING)
-          setCustomStatusMessage(
-            BLUETOOTH_MESSAGES.connectingToDevice(device.name || '')
-          )
-        }
+        setStatus(
+          isReconnect
+            ? BluetoothConnectionStatus.RECONNECTING
+            : BluetoothConnectionStatus.CONNECTING
+        )
+        setCustomStatusMessage(
+          BLUETOOTH_MESSAGES.connectingToDevice(device.name || '')
+        )
 
         for (let setupDrops = 0; ; setupDrops++) {
           const server = await openLink()

@@ -8,6 +8,7 @@ import ConnectView, {
 } from '@/app/client/connect/ConnectView'
 import '@testing-library/jest-dom'
 import { UserProfileState } from '@/types/connect'
+import { BluetoothConnectionStatus } from '@/types/bluetooth'
 
 describe('ConnectView', () => {
   const mockUserProfile: UserProfileState = {
@@ -46,6 +47,7 @@ describe('ConnectView', () => {
     userProfile: mockUserProfile,
     isConnected: false,
     deviceStatus: 'Disconnected',
+    bluetoothStatus: BluetoothConnectionStatus.DISCONNECTED,
     batteryLevel: null,
     onConnect: jest.fn(),
     onDisconnect: jest.fn(),
@@ -413,6 +415,7 @@ describe('getConnectionBanner', () => {
 describe('resolveConnectViewState', () => {
   const base = {
     deviceStatus: 'Disconnected',
+    bluetoothStatus: BluetoothConnectionStatus.DISCONNECTED,
     isConnected: false,
     hasStarted: false,
     bluetoothConnected: false,
@@ -433,6 +436,7 @@ describe('resolveConnectViewState', () => {
     const state = resolveConnectViewState({
       ...base,
       deviceStatus: 'Connecting...',
+      bluetoothStatus: BluetoothConnectionStatus.CONNECTING,
     })
     expect(state.isConnecting).toBe(true)
     expect(state.banner?.severity).toBe('info')
@@ -473,26 +477,24 @@ describe('resolveConnectViewState', () => {
   })
 
   it.each([
-    ['Connecting...', true],
-    ['Connecting to: Test HRM...', true],
-    ['Connecting to saved device...', true],
-    ['Reconnecting...', true],
-    ['Strap missed. Reconnecting...', true],
-    ['Connection unstable. Reconnecting...', true],
-    ['Scanning for devices...', true],
-    ['Checking saved devices...', true],
-    ['Device busy. Retrying in 3s...', true],
-    ['Strap is quiet. Retrying...', true],
-    ['Waiting for Test HRM to wake up...', false],
-    ['Still waiting for Test HRM. Tap Connect to re-select it.', false],
-    ["Test HRM is nearby but won't connect.", false],
-    ['Failed: timeout', false],
-    ['Connection failed. Device might be too far.', false],
-    ['Disconnected', false],
-    ['', false],
-  ])('flags isConnecting=%s for %p', (deviceStatus, expected) => {
-    expect(
-      resolveConnectViewState({ ...base, deviceStatus }).isConnecting
-    ).toBe(expected)
-  })
+    [BluetoothConnectionStatus.SCANNING, 'Looking nearby...', true],
+    [BluetoothConnectionStatus.CONNECTING, 'Found Test HRM.', true],
+    [BluetoothConnectionStatus.RECONNECTING, 'Trying again...', true],
+    [
+      BluetoothConnectionStatus.WAITING,
+      'Retrying when the strap wakes.',
+      false,
+    ],
+    [BluetoothConnectionStatus.ERROR, 'Failed: timeout', false],
+    [BluetoothConnectionStatus.DISCONNECTED, 'Disconnected', false],
+    [BluetoothConnectionStatus.CONNECTED, 'Connected', false],
+  ])(
+    'derives busy state from Bluetooth status %s',
+    (bluetoothStatus, deviceStatus, expected) => {
+      expect(
+        resolveConnectViewState({ ...base, bluetoothStatus, deviceStatus })
+          .isConnecting
+      ).toBe(expected)
+    }
+  )
 })

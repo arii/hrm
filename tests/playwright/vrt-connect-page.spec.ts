@@ -82,6 +82,62 @@ test.describe('Visual Regression Tests for /client/connect Page', () => {
     })
   })
 
+  test('shows searching before the GATT handshake', async ({
+    connectPage,
+  }, testInfo) => {
+    await connectPage.evaluate(() => {
+      const requestDevice = navigator.bluetooth.requestDevice.bind(
+        navigator.bluetooth
+      )
+      navigator.bluetooth.requestDevice = async (options) => {
+        await new Promise<void>((resolve) =>
+          window.addEventListener('test-select-strap', () => resolve(), {
+            once: true,
+          })
+        )
+        const device = await requestDevice(options)
+        const gatt = device.gatt!
+        const connect = gatt.connect.bind(gatt)
+        gatt.connect = async () => {
+          await new Promise<void>((resolve) =>
+            window.addEventListener(
+              'test-complete-handshake',
+              () => resolve(),
+              {
+                once: true,
+              }
+            )
+          )
+          return connect()
+        }
+        return device
+      }
+    })
+    await connectPage
+      .getByRole('button', { name: 'Connect Bluetooth HRM' })
+      .click()
+    const alert = connectPage.getByTestId('connection-status-alert')
+    await expect(alert).toContainText('Scanning for devices...')
+    await expect(
+      connectPage.getByRole('button', { name: /connecting/i })
+    ).toBeDisabled()
+    await connectPage.screenshot({ path: testInfo.outputPath('scanning.png') })
+    await connectPage.evaluate(() =>
+      window.dispatchEvent(new Event('test-select-strap'))
+    )
+    await expect(alert).toContainText(
+      'Found Mock HRM. Connecting to its heart rate service...'
+    )
+    await expect(
+      connectPage.getByRole('button', { name: /connecting/i })
+    ).toBeDisabled()
+    await connectPage.screenshot({ path: testInfo.outputPath('handshake.png') })
+    await connectPage.evaluate(() =>
+      window.dispatchEvent(new Event('test-complete-handshake'))
+    )
+    await expect(alert).toContainText('Heart rate data is being streamed')
+  })
+
   test('connection error state', async ({ connectPage }) => {
     await connectPage.evaluate((status) => {
       window.__TEST_CONTROLS__!.setHrmStatus!(status)

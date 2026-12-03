@@ -109,7 +109,7 @@ export const useHrmRecovery = ({
       waitAdSeenRef.current = false
       reconnectAttempts.current = 0
       reconnectHaltedRef.current = false
-      setStatus(BluetoothConnectionStatus.RECONNECTING)
+      setStatus(BluetoothConnectionStatus.WAITING)
       setCustomStatusMessage(
         BLUETOOTH_MESSAGES.waitingForDevice(device.name || '')
       )
@@ -151,7 +151,7 @@ export const useHrmRecovery = ({
         waitMissesRef.current++
         // connectToGatt only writes UI on timeouts; restore the wait
         // (or escalate to guidance) so a stray banner doesn't stick.
-        setStatus(BluetoothConnectionStatus.RECONNECTING)
+        setStatus(BluetoothConnectionStatus.WAITING)
         setCustomStatusMessage(waitingMessage())
         scheduleWaitingPoll()
       }

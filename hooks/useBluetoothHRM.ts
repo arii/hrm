@@ -584,14 +584,13 @@ const useBluetoothHRM = (props: UseBluetoothHRMProps = {}) => {
           { connectionStatus, savedDevice },
           'connectAndStream called'
         )
-        setStatus(BluetoothConnectionStatus.CONNECTING)
+        setStatus(BluetoothConnectionStatus.SCANNING)
         const device = await resolveConnectDevice(silent, {
           savedDevice: reselectDeviceRef.current ? null : savedDevice,
           findSavedDevice: reselectDeviceRef.current
             ? async () => null
             : findSavedDevice,
           onScanning: () => {
-            setStatus(BluetoothConnectionStatus.CONNECTING)
             setCustomStatusMessage(BLUETOOTH_MESSAGES.scanningForDevices)
           },
         })
@@ -735,7 +734,7 @@ const useBluetoothHRM = (props: UseBluetoothHRMProps = {}) => {
 
     try {
       setConnectionAttempted(true)
-      setStatus(BluetoothConnectionStatus.CONNECTING)
+      setStatus(BluetoothConnectionStatus.SCANNING)
       setCustomStatusMessage(BLUETOOTH_MESSAGES.connectingToSavedDevice)
 
       const deviceFoundAndAttempted = await connectAndStream(
@@ -784,9 +783,12 @@ const useBluetoothHRM = (props: UseBluetoothHRMProps = {}) => {
     disconnect,
     forgetDevice,
     deviceStatus,
+    bluetoothStatus: status,
     canCancelConnection:
+      status === BluetoothConnectionStatus.SCANNING ||
       status === BluetoothConnectionStatus.CONNECTING ||
-      status === BluetoothConnectionStatus.RECONNECTING,
+      status === BluetoothConnectionStatus.RECONNECTING ||
+      status === BluetoothConnectionStatus.WAITING,
     batteryLevel,
     isConnected: status === BluetoothConnectionStatus.CONNECTED,
     isSupported, // Export this flag

@@ -21,6 +21,7 @@ export default function ConnectView(props: ConnectViewProps) {
   const {
     isConnected,
     deviceStatus,
+    bluetoothStatus,
     onForgetDevice,
     isSupported,
     onReset,
@@ -71,6 +72,7 @@ export default function ConnectView(props: ConnectViewProps) {
   // Flattened render conditions (#9606): kept for the non-banner branches.
   const state = resolveConnectViewState({
     deviceStatus,
+    bluetoothStatus,
     isConnected,
     hasStarted,
     bluetoothConnected,

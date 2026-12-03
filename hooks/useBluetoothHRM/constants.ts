@@ -14,4 +14,6 @@ export const statusMessageMap: Record<BluetoothConnectionStatus, string> = {
   [BluetoothConnectionStatus.CONNECTED]: BLUETOOTH_MESSAGES.connected,
   [BluetoothConnectionStatus.RECONNECTING]: BLUETOOTH_MESSAGES.reconnecting,
   [BluetoothConnectionStatus.ERROR]: BLUETOOTH_MESSAGES.error,
+  [BluetoothConnectionStatus.SCANNING]: BLUETOOTH_MESSAGES.scanningForDevices,
+  [BluetoothConnectionStatus.WAITING]: BLUETOOTH_MESSAGES.waitingForDevice(''),
 }

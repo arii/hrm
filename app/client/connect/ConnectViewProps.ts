@@ -1,5 +1,6 @@
 import { WorkoutStatus } from '../../../types/workout'
 import { UserProfileState, HrZoneData } from '@/types/connect'
+import type { BluetoothConnectionStatus } from '@/types/bluetooth'
 
 // Shared props contract for ConnectView and its flow-section components.
 export interface ConnectViewProps {
@@ -9,6 +10,7 @@ export interface ConnectViewProps {
   isConnected: boolean
   isDataStale?: boolean
   deviceStatus: string
+  bluetoothStatus: BluetoothConnectionStatus
   canCancelConnection?: boolean
   batteryLevel: number | null
   onConnect: () => void

@@ -1,3 +1,5 @@
+import { BluetoothConnectionStatus } from '@/types/bluetooth'
+
 interface ConnectionBannerArgs {
   deviceStatus: string
   isConnected: boolean
@@ -50,6 +52,7 @@ export const getConnectionBanner = ({
 
 interface ConnectViewStateInput {
   deviceStatus: string
+  bluetoothStatus: BluetoothConnectionStatus
   isConnected: boolean
   hasStarted: boolean
   bluetoothConnected: boolean
@@ -76,9 +79,10 @@ export const resolveConnectViewState = (
     // Any in-flight radio op spins and disables the button, so a tap can
     // never collide with an attempt. Patient waiting is deliberately not
     // in-flight: the button stays tappable as a retry-now.
-    isConnecting: /Connecting|Reconnecting|Scanning|Checking|Retrying/.test(
-      input.deviceStatus
-    ),
+    isConnecting:
+      input.bluetoothStatus === BluetoothConnectionStatus.SCANNING ||
+      input.bluetoothStatus === BluetoothConnectionStatus.CONNECTING ||
+      input.bluetoothStatus === BluetoothConnectionStatus.RECONNECTING,
     hasProfile: Boolean(input.userName.trim() && input.userAge.trim()),
     banner: getConnectionBanner({
       deviceStatus: input.deviceStatus,
