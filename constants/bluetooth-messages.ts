@@ -20,7 +20,7 @@ export const BLUETOOTH_MESSAGES = {
   deviceMovedToOtherTab: (deviceName: string) =>
     `${deviceName || 'Device'} moved to another tab.`,
   connectingToDevice: (deviceName: string) =>
-    `Connecting to: ${deviceName || 'Device'}...`,
+    `Found ${deviceName || 'device'}. Connecting to its heart rate service...`,
   connectedToDevice: (deviceName: string) => `Connected to: ${deviceName}`,
   waitingForDevice: (deviceName: string) =>
     `Waiting for ${deviceName || 'device'} to wake up...`,

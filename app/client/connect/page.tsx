@@ -123,6 +123,7 @@ export default function ConnectPage() {
     disconnect,
     forgetDevice,
     deviceStatus,
+    bluetoothStatus,
     canCancelConnection,
     batteryLevel,
     isConnected,
@@ -235,6 +236,7 @@ export default function ConnectPage() {
       userProfile={userProfile}
       isConnected={isConnected}
       deviceStatus={deviceStatus}
+      bluetoothStatus={bluetoothStatus}
       canCancelConnection={canCancelConnection}
       batteryLevel={batteryLevel}
       onConnect={handleConnect}

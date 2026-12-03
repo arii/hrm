@@ -8,4 +8,6 @@ export enum BluetoothConnectionStatus {
   CONNECTED,
   RECONNECTING,
   ERROR,
+  SCANNING,
+  WAITING,
 }

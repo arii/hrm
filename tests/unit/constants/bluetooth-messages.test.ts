@@ -44,10 +44,10 @@ describe('Bluetooth Message Constants', () => {
 
     it('should generate the correct connectingToDevice message', () => {
       expect(BLUETOOTH_MESSAGES.connectingToDevice('My HRM')).toBe(
-        'Connecting to: My HRM...'
+        'Found My HRM. Connecting to its heart rate service...'
       )
       expect(BLUETOOTH_MESSAGES.connectingToDevice('')).toBe(
-        'Connecting to: Device...'
+        'Found device. Connecting to its heart rate service...'
       )
     })
 
