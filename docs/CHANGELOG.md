@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.2](https://github.com/arii/hrm/compare/hrm-v0.33.1...hrm-v0.33.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ble:** distinguish scanning, GATT setup and passive retry in connect flow ([#9313](https://github.com/arii/hrm/issues/9313)) ([#9948](https://github.com/arii/hrm/issues/9948)) ([1aa4459](https://github.com/arii/hrm/commit/1aa4459d760ff80d3998089aa0162478127de029))
+
 ## [0.33.1](https://github.com/arii/hrm/compare/hrm-v0.33.0...hrm-v0.33.1) (2026-11-21)
 
 
