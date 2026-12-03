@@ -2,7 +2,7 @@ name: PR Orchestrator
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, labeled]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -23,7 +23,7 @@ on:
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}-${{ github.event.action == 'labeled' && 'approval' || 'quality' }}
   cancel-in-progress: true
 
 permissions:
@@ -34,8 +34,40 @@ permissions:
   actions: read
 
 jobs:
+  enable-auto-merge:
+    name: Enable auto-merge after review approval
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'approved' &&
+      github.event.pull_request.base.ref == 'leader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge (squash)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
+          if ! jq -e --arg head "$HEAD_SHA" '
+            .state == "open" and .base.ref == "leader" and .head.sha == $head and
+            any(.labels[]; .name == "approved")
+          ' <<< "$pr" > /dev/null; then
+            echo "::notice::PR head, target branch, or approval changed; skipping auto-merge."
+            exit 0
+          fi
+          gh pr merge "$PR_NUMBER" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"
+
   filter:
     name: 🔍 Path Filter
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
