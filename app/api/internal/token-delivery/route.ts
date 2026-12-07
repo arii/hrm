@@ -13,7 +13,7 @@ import { SPOTIFY_DEFAULT_TOKEN_EXPIRY_S } from '@/constants/spotify'
  * This replaces the previous fragile, timing-based middleware interception in `server.ts`.
  *
  * @protection This endpoint is protected by a secret header (`x-internal-token-secret`)
- * defined in the `INTERNAL_TOKEN_DELIVERY_SECRET` environment variable.
+ * that must match the `NEXTAUTH_SECRET` environment variable.
  */
 const assertInternalAuth = (req: NextRequest): void => {
   const secretHeader = req.headers.get('x-internal-token-secret') || ''
