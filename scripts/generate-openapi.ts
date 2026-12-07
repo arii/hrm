@@ -19,35 +19,6 @@ Object.entries(Schemas).forEach(([name, schema]) => {
   registry.register(name, schema)
 })
 
-// Define the API endpoints
-registry.registerPath({
-  method: 'post',
-  path: '/api/users',
-  summary: 'Create a new user',
-  request: {
-    body: {
-      content: {
-        'application/json': {
-          schema: Schemas.CreateUserProfileSchema.openapi('CreateUserProfile'),
-        },
-      },
-    },
-  },
-  responses: {
-    '201': {
-      description: 'User created successfully',
-      content: {
-        'application/json': {
-          schema: Schemas.UserProfileSchema.openapi('UserProfile'),
-        },
-      },
-    },
-    '400': {
-      description: 'Invalid request body',
-    },
-  },
-})
-
 const generator = new OpenApiGeneratorV3(registry.definitions)
 const openapiSpec = generator.generateDocument({
   openapi: '3.0.0',

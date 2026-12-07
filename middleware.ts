@@ -59,10 +59,5 @@ export default withAuth(
 )
 
 export const config = {
-  matcher: [
-    '/api/auth/:path*',
-    '/api/internal/:path*',
-    '/api/debug/:path*',
-    '/api/users/:path*',
-  ],
+  matcher: ['/api/auth/:path*', '/api/internal/:path*', '/api/debug/:path*'],
 }
