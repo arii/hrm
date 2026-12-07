@@ -77,7 +77,6 @@ const envSchema = z
     SPOTIFY_CLIENT_ID: z.string().min(1).optional(),
     SPOTIFY_CLIENT_SECRET: z.string().min(1).optional(),
     SPOTIFY_CALLBACK_URL: z.string().url().optional(),
-    INTERNAL_TOKEN_DELIVERY_SECRET: z.string().optional(),
     SPOTIFY_DEBUG: z.string().optional(),
     ALLOW_DEBUG_RESET: z
       .preprocess((val) => {
