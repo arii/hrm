@@ -53,12 +53,4 @@ describe('Client Logger (logger.ts)', () => {
       jest.resetModules()
     }
   })
-
-  it('should return a no-op httpLogger on the client-side', async () => {
-    const { httpLogger } = await import('@/utils/logger')
-    const next = jest.fn()
-    // @ts-expect-error - mock req and res
-    httpLogger({}, {}, next)
-    expect(next).toHaveBeenCalled()
-  })
 })

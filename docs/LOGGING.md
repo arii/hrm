@@ -114,7 +114,7 @@ Server-side logging is handled by `pino`, a high-performance logging library tha
 
 #### Usage
 
-The `httpLogger` middleware, also exported from `utils/logger.ts`, is used in `server.ts` to automatically log all incoming HTTP requests and their responses.
+The `httpLogger` middleware, exported from `utils/logger.server.ts`, is used in `server.ts` to automatically log all incoming HTTP requests and their responses.
 
 For custom logging in your server-side code, you can use the same `logger` object as on the client-side.
 
@@ -126,4 +126,4 @@ To prevent sensitive information from being logged, the server-side logger is co
 - `req.headers.authorization`
 - `res.headers`
 
-This helps to protect user privacy and prevent security vulnerabilities. For more details, see the redaction configuration in `utils/logger.ts`.
+This helps to protect user privacy and prevent security vulnerabilities. For more details, see the redaction configuration in `utils/logger.server.ts`.

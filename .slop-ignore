@@ -5,7 +5,6 @@ tests/
 scripts/
 socketManager.ts
 network.ts
-git-conflicts.ts
 FooterControls.tsx
 README.md
 ai_slop_words.txt

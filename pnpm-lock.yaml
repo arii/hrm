@@ -226,9 +226,6 @@ importers:
       jest-junit:
         specifier: ^17.0.0
         version: 17.0.0
-      jest-mock:
-        specifier: ^30.5.2
-        version: 30.5.2
       knip:
         specifier: ^6.44.2
         version: 6.47.0

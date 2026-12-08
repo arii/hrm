@@ -11,6 +11,6 @@ bash scripts/setup.sh
 
 # Install Playwright browsers and dependencies
 echo "Installing Playwright browsers..."
-npx playwright install --with-deps
+pnpm exec playwright install --with-deps
 
 echo "Dev container setup complete."

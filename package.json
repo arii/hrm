@@ -134,7 +134,6 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jest-junit": "^17.0.0",
-    "jest-mock": "^30.5.2",
     "knip": "^6.44.2",
     "lint-staged": "^17.6.1",
     "pino-pretty": "^13.2.0",

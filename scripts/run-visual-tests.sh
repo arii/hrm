@@ -41,7 +41,7 @@ fi
 
 # Run Playwright tests
 echo "🧪 Running visual regression tests..."
-npx playwright test "$@"
+pnpm exec playwright test "$@"
 TEST_EXIT_CODE=$?
 
 # Cleanup: Only kill server if we started it
