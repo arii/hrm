@@ -34,17 +34,4 @@ const logger: Logger = {
   }, // Return self for child logger on client
 }
 
-// We are on the client, provide a mock middleware
-const httpLogger = (
-  _req: any, // eslint-disable-line @typescript-eslint/no-explicit-any
-  _res: any, // eslint-disable-line @typescript-eslint/no-explicit-any
-  next: any // eslint-disable-line @typescript-eslint/no-explicit-any
-  // Reason: This is a client-side mock for server-only middleware; strict typing is not critical for this stub.
-) => {
-  if (next) {
-    next()
-  }
-}
-
-export { httpLogger }
 export default logger

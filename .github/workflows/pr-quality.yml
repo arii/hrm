@@ -727,7 +727,7 @@ jobs:
         run: |
           if [ -d "blob-report" ]; then
             echo "📊 Merging Playwright blob reports..."
-            npx playwright merge-reports --reporter html ./blob-report || true
+            pnpm exec playwright merge-reports --reporter html ./blob-report || true
           else
             echo "⚠️ No blob-report directory found, skipping merge"
           fi

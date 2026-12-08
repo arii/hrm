@@ -15,7 +15,7 @@ echo "🧪 Running Playwright tests with blob reporter for merging..."
 echo "📋 Test files/args: $TEST_ARGS"
 
 # Run the tests directly with playwright
-pnpm run build && npx playwright test $TEST_ARGS --reporter=blob
+pnpm run build && pnpm exec playwright test $TEST_ARGS --reporter=blob
 TEST_EXIT_CODE=$?
 
 if [ $TEST_EXIT_CODE -eq 0 ]; then

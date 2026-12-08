@@ -4,7 +4,6 @@ const config: KnipConfig = {
   entry: ['scripts/**/*.ts', 'tests/**/*.ts'],
   project: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.cjs', '**/*.mjs'],
   ignore: [
-    'scripts/get-available-port.mjs',
     'deploy/ecosystem.config.cjs',
     'deploy/next.config.js',
   ],
