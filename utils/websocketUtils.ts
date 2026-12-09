@@ -153,6 +153,7 @@ export class ConnectionMonitor {
 
     this.intervalId = setInterval(() => {
       this.wss.clients.forEach((ws) => {
+        if (ws.readyState !== ws.OPEN) return
         const extWs = ws as ExtWebSocket
 
         if (extWs.isAlive === false) {

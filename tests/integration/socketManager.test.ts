@@ -1,4 +1,6 @@
 // tests/integration/socketManager.test.ts
+import { once } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
 import WebSocket from 'ws'
 import {
   ServerMessage,
@@ -6,6 +8,7 @@ import {
   HrmInputMessage,
 } from '../../types/websocket'
 import { startServer, ServerProcess, waitForMessage } from './test-helpers'
+import { WS_REPLACED_CLOSE_CODE } from '../../constants/websocket'
 
 jest.setTimeout(20000) // 20s timeout for server start and tests
 
@@ -15,11 +18,97 @@ describe('WebSocket Full Integration Test', () => {
   const wsUrl = `ws://127.0.0.1:${PORT}/ws`
 
   beforeAll(async () => {
-    server = await startServer(PORT)
+    server = await startServer(PORT, {
+      WEBSOCKET_WATCHDOG_INTERVAL: '500',
+      LOG_LEVEL: 'info',
+    })
   })
 
   afterAll(async () => {
     await server.kill()
+  })
+
+  it('replaces the old role/socket and logs only the active socket missing its heartbeat', async () => {
+    const clientId = 'duplicate-socket-integration'
+    const url = `${wsUrl}?clientId=${clientId}`
+    let output = ''
+    const capture = (chunk: Buffer) => {
+      output += chunk.toString()
+    }
+    server.process.stdout?.on('data', capture)
+    const first = new WebSocket(url)
+    let replacement: WebSocket | undefined
+    try {
+      await once(first, 'open')
+      const firstPong = waitForMessage<ServerMessage>(
+        first,
+        (message) => message.type === 'PONG'
+      )
+      first.send(JSON.stringify({ type: 'REGISTER_CLIENT', role: 'dashboard' }))
+      first.send(JSON.stringify({ type: 'PING' }))
+      await firstPong
+
+      const firstClosed = once(first, 'close', {
+        signal: AbortSignal.timeout(3000),
+      })
+      replacement = new WebSocket(url, {
+        autoPong: false,
+        headers: { 'x-forwarded-proto': 'https' },
+      })
+      const replacementClosed = once(replacement, 'close', {
+        signal: AbortSignal.timeout(4000),
+      })
+      const [[closeCode]] = await Promise.all([
+        firstClosed,
+        once(replacement, 'open'),
+      ])
+      expect(closeCode).toBe(WS_REPLACED_CLOSE_CODE)
+      const replacementPong = waitForMessage<ServerMessage>(
+        replacement,
+        (message) => message.type === 'PONG'
+      )
+      replacement.send(
+        JSON.stringify({ type: 'REGISTER_CLIENT', role: 'controller' })
+      )
+      replacement.send(JSON.stringify({ type: 'PING' }))
+      await replacementPong
+      await replacementClosed
+
+      for (
+        let i = 0;
+        i < 50 && !output.includes('WebSocket client disconnected');
+        i++
+      ) {
+        await delay(20)
+      }
+      const clientLogs = output
+        .split('\n')
+        .filter((line) => line.startsWith('{'))
+        .map((line) => JSON.parse(line))
+        .filter((log) => log.clientId === clientId)
+      expect(
+        clientLogs
+          .filter((log) => log.msg === 'WebSocket client connected')
+          .map((log) => log.isSecure)
+      ).toEqual([false, true])
+      expect(
+        clientLogs
+          .filter((log) => log.msg === 'Client registered')
+          .map((log) => log.clientType)
+      ).toEqual(['dashboard', 'controller'])
+      expect(
+        clientLogs.filter((log) =>
+          log.msg?.includes('Terminating stale WebSocket connection')
+        )
+      ).toHaveLength(1)
+      expect(
+        clientLogs.filter((log) => log.msg === 'WebSocket client disconnected')
+      ).toHaveLength(1)
+    } finally {
+      first.terminate()
+      replacement?.terminate()
+      server.process.stdout?.off('data', capture)
+    }
   })
 
   it('should handle a full user workflow: connect, send HR, start timer, receive updates, stop timer', async () => {

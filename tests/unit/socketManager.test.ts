@@ -91,6 +91,7 @@ class MockWebSocket extends EventEmitter {
   clientType: string | undefined
   clientId?: string
   terminate = jest.fn()
+  close = jest.fn()
   ping = jest.fn()
   send = jest.fn()
 

@@ -3,6 +3,7 @@ import throttle from 'lodash.throttle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import logger from '@/utils/logger'
 import { audioManager } from '@/utils/audioManager'
+import { WS_REPLACED_CLOSE_CODE } from '@/constants/websocket'
 import type { ClientCommandMessage, ServerMessage } from '../../types/websocket'
 import type { WebSocketDispatch } from './testHooks'
 import { isTestEnvironment, markConnectionStatus } from './testHooks'
@@ -168,6 +169,9 @@ export const useWebSocketLifecycle = ({
       // session-specific data and ensures the UI starts clean.
       dispatch({ type: 'RESET_STATE' })
 
+      if (event.code === WS_REPLACED_CLOSE_CODE) {
+        shouldReconnect.current = false
+      }
       if (shouldReconnect.current) {
         if (reconnectAttempts.current < MAX_RECONNECT_ATTEMPTS) {
           reconnectAttempts.current++
@@ -270,7 +274,7 @@ export const useWebSocketLifecycle = ({
     }
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
+      if (shouldReconnect.current && document.visibilityState === 'visible') {
         const ws = wsRef.current
         if (
           !ws ||
@@ -288,6 +292,7 @@ export const useWebSocketLifecycle = ({
     }
 
     const handleOnline = () => {
+      if (!shouldReconnect.current) return
       logger.info(
         '[WebSocketProvider] Browser came online. Checking connection...'
       )

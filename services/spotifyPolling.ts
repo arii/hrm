@@ -15,6 +15,10 @@ import { env } from '../lib/env.js'
 import { ServiceInitializationError } from '../lib/errors.js'
 import { SpotifyPlayerManager } from './spotifyPlayerManager.js'
 import { SpotifyDeviceManager } from './spotifyDeviceManager.js'
+import {
+  SpotifyBackoff,
+  isTransientConnectionTimeout,
+} from './spotifyBackoff.js'
 
 const POST_COMMAND_REPOLL_MS = [1000, 3000]
 
@@ -28,6 +32,14 @@ export class SpotifyPolling implements SpotifyService {
   private tokenRefreshInterval: NodeJS.Timeout | null = null
   private playerManager: SpotifyPlayerManager | null = null
   private deviceManager: SpotifyDeviceManager | null = null
+  private readonly playbackBackoff = new SpotifyBackoff(
+    env.SPOTIFY_POLLING_INTERVAL_MS
+  )
+  private readonly deviceBackoff = new SpotifyBackoff(
+    env.SPOTIFY_DEVICE_POLLING_INTERVAL_MS
+  )
+  private playbackPollInFlight = false
+  private devicePollInFlight = false
 
   private readonly broadcastUpdate: (message: ServerMessage) => void
 
@@ -77,6 +89,15 @@ export class SpotifyPolling implements SpotifyService {
   }
 
   private getCurrentlyPlaying = async () => {
+    if (this.playbackPollInFlight) {
+      logger.debug('Skipping playback poll: previous poll still running')
+      return
+    }
+    if (this.playbackBackoff.shouldDefer()) {
+      logger.debug('Skipping playback poll during backoff')
+      return
+    }
+    this.playbackPollInFlight = true
     try {
       if (!this.sdk || !this.playerManager) {
         logger.debug('Spotify SDK not initialized, skipping poll')
@@ -84,8 +105,51 @@ export class SpotifyPolling implements SpotifyService {
       }
 
       await this.playerManager.refreshPlaybackState()
+      this.playbackBackoff.recordSuccess()
     } catch (error) {
+      // Repeated connection timeouts back off instead of hammering Spotify
+      // every poll interval; anything else keeps the existing handling.
+      if (isTransientConnectionTimeout(error)) {
+        const delayMs = this.playbackBackoff.recordFailure()
+        logger.warn(
+          { err: error, delayMs },
+          'Transient Spotify playback timeout, backing off'
+        )
+        return
+      }
       await handleSpotifyApiError(error, () => this.checkAndRefreshSdkToken())
+    } finally {
+      this.playbackPollInFlight = false
+    }
+  }
+
+  private pollDevices = async () => {
+    if (this.devicePollInFlight) {
+      logger.debug('Skipping device poll: previous poll still running')
+      return
+    }
+    if (this.deviceBackoff.shouldDefer()) {
+      logger.debug('Skipping device poll during backoff')
+      return
+    }
+    this.devicePollInFlight = true
+    try {
+      if (!this.deviceManager) {
+        logger.debug('Spotify SDK not initialized, skipping device poll')
+        return
+      }
+
+      const result = await this.deviceManager.refreshDevices()
+      // The manager already logged at the right severity: warn for transient
+      // timeouts, error otherwise. Here only the backoff state advances.
+      if (result === 'transient-timeout') {
+        const delayMs = this.deviceBackoff.recordFailure()
+        logger.debug({ delayMs }, 'Device poll backing off after timeout')
+      } else {
+        this.deviceBackoff.recordSuccess()
+      }
+    } finally {
+      this.devicePollInFlight = false
     }
   }
 
@@ -211,7 +275,7 @@ export class SpotifyPolling implements SpotifyService {
 
     const deviceIntervalMs = env.SPOTIFY_DEVICE_POLLING_INTERVAL_MS
     this.devicePollInterval = setInterval(
-      () => this.deviceManager!.refreshDevices(),
+      () => this.pollDevices(),
       deviceIntervalMs
     )
 
@@ -254,7 +318,7 @@ export class SpotifyPolling implements SpotifyService {
 
     try {
       if (command === 'GET_DEVICES') {
-        await this.deviceManager!.refreshDevices()
+        await this.pollDevices()
         return
       }
 

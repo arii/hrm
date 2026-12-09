@@ -1,4 +1,5 @@
 import logger from '../utils/logger.server.js'
+import { isTransientConnectionTimeout } from './spotifyBackoff.js'
 
 // Utility: Safely parse JSON, fallback to text
 function safeParseJSON(input: string): unknown {
@@ -82,25 +83,16 @@ export async function logSpotifyCommandError(
 /** Poll-error categories the handler treats as expected/handled. */
 export type PollErrorKind = 'rate-limited' | 'unauthorized' | 'network'
 
-const NETWORK_ERROR_MARKERS = [
-  'fetch failed',
-  'EAI_AGAIN',
-  'ENETUNREACH',
-  'ECONNREFUSED',
-]
-
 /**
- * Classifies a polling error by status code / message markers.
+ * Classifies a polling error by status code, delegating timeout/network
+ * detection to the shared spotifyBackoff classifier.
  * @returns The category, or null when the error needs full logging.
  */
 export function classifyPollError(error: unknown): PollErrorKind | null {
   const err = error as { status?: number }
   if (err?.status === 429) return 'rate-limited'
   if (err?.status === 401) return 'unauthorized'
-  const message = (error as { message?: string })?.message || ''
-  if (NETWORK_ERROR_MARKERS.some((marker) => message.includes(marker))) {
-    return 'network'
-  }
+  if (isTransientConnectionTimeout(error)) return 'network'
   return null
 }
 
