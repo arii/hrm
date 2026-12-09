@@ -9,7 +9,11 @@ import {
   waitForWebSocketConnection,
 } from './lib'
 
-type PlayLog = { calls: string[]; countdown?: HTMLMediaElement }
+type PlayLog = {
+  calls: string[]
+  countdown?: HTMLMediaElement
+  countdownTimes: (string | null | undefined)[]
+}
 
 // End-to-end guard for the timer beeps: server timer -> WebSocket ->
 // useAudio -> audioManager -> HTMLMediaElement.play on the dashboard.
@@ -21,13 +25,17 @@ test.describe('Timer audio', () => {
     test.setTimeout(60_000)
 
     await dashboardPage.addInitScript(() => {
-      const log: PlayLog = { calls: [] }
+      const log: PlayLog = { calls: [], countdownTimes: [] }
       ;(window as unknown as { __audioLog: PlayLog }).__audioLog = log
       const originalPlay = HTMLMediaElement.prototype.play
       HTMLMediaElement.prototype.play = function play() {
         log.calls.push(this.currentSrc || this.src)
         if (this.src.endsWith('/countdown-go.wav')) {
           log.countdown = this
+          log.countdownTimes.push(
+            document.querySelector('[data-testid="timer-countdown"]')
+              ?.textContent
+          )
         }
         return originalPlay.call(this)
       }
@@ -54,7 +62,6 @@ test.describe('Timer audio', () => {
     const send = (message: object) => socket.send(JSON.stringify(message))
     const command = (command: 'START' | 'PAUSE' | 'STOP') =>
       send({ type: 'TIMER_COMMAND', command })
-    const timer = dashboardPage.getByTestId('timer-countdown')
     const phase = dashboardPage.getByTestId('timer-phase')
     const countdown = () =>
       dashboardPage.evaluate(() => {
@@ -63,8 +70,16 @@ test.describe('Timer audio', () => {
         return { paused: audio?.paused, time: audio?.currentTime }
       })
     const timerPlays = async () => (await playedFiles()).slice(2)
-    const expectPlayingAtThree = async () => {
-      await expect(timer).toHaveText('03')
+    const expectPlayingAtThree = async (count: number) => {
+      await expect
+        .poll(() =>
+          dashboardPage.evaluate(() =>
+            (
+              window as unknown as { __audioLog: PlayLog }
+            ).__audioLog.countdownTimes.slice(1)
+          )
+        )
+        .toEqual(Array<string>(count).fill('03'))
       await expect.poll(async () => (await countdown()).paused).toBe(false)
     }
     const expectRewound = async () => {
@@ -73,7 +88,7 @@ test.describe('Timer audio', () => {
     try {
       await once(socket, 'open')
       command('START')
-      await expectPlayingAtThree()
+      await expectPlayingAtThree(1)
       command('PAUSE')
       await expectRewound()
       command('START')
@@ -83,7 +98,7 @@ test.describe('Timer audio', () => {
       command('STOP')
       await expect(phase).not.toHaveText('WORK')
       command('START')
-      await expectPlayingAtThree()
+      await expectPlayingAtThree(2)
       const disconnected = once(socket, 'close')
       const reset = await request.post('/api/debug/reset')
       expect(reset.ok()).toBe(true)
@@ -95,7 +110,7 @@ test.describe('Timer audio', () => {
 
       send({ type: 'TIMER_CONFIG', workDuration: 2, restDuration: 10 })
       command('START')
-      await expectPlayingAtThree()
+      await expectPlayingAtThree(3)
       await expect(phase).toHaveText('WORK')
       await expect(phase).toHaveText('REST', { timeout: 3000 })
       await expect
@@ -125,7 +140,7 @@ test.describe('Timer audio', () => {
     })
     await mockLoggedInSession(otherDevice)
     await otherDevice.addInitScript(() => {
-      const log: PlayLog = { calls: [] }
+      const log: Pick<PlayLog, 'calls'> = { calls: [] }
       ;(window as unknown as { __audioLog: PlayLog }).__audioLog = log
       const originalPlay = HTMLMediaElement.prototype.play
       HTMLMediaElement.prototype.play = function play() {
