@@ -39,12 +39,19 @@ export default withAuth(
   function middleware(req: NextRequest) {
     const url = req.nextUrl.clone()
 
-    // 1. Handle proxy logic for auth routes
+    const nextAction = req.headers.get('next-action')
+    if (
+      req.method === 'POST' &&
+      nextAction !== null &&
+      !/^[0-9a-f]{42}$/.test(nextAction)
+    ) {
+      return new NextResponse(null, { status: 400 })
+    }
+
     if (url.pathname.startsWith(API_AUTH_BASE)) {
       return handleAuthProxy(req)
     }
 
-    // 2. Handle original middleware logic (SpotifyAuthFailed check)
     if (url.searchParams.get('error') === 'SpotifyAuthFailed') {
       return NextResponse.next()
     }
@@ -59,5 +66,10 @@ export default withAuth(
 )
 
 export const config = {
-  matcher: ['/api/auth/:path*', '/api/internal/:path*', '/api/debug/:path*'],
+  matcher: [
+    '/api/auth/:path*',
+    '/api/internal/:path*',
+    '/api/debug/:path*',
+    { source: '/:path*', has: [{ type: 'header', key: 'next-action' }] },
+  ],
 }
