@@ -126,6 +126,11 @@ test.describe('Dashboard Visual Regression Tests', () => {
     })
 
     test('mobile viewport', async ({ dashboardPage, request }) => {
+      // Use a signed-out session for the layout snapshot; this test blocks the SDK.
+      await dashboardPage.route('**/api/auth/session', (route) =>
+        route.continue()
+      )
+
       await setupMinimalVisualRegressionTest(dashboardPage, '/')
       // Clear any HR session left on the stateful server by an earlier suite
       // and wait for the dashboard to render the cleared state.
