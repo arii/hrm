@@ -28,14 +28,21 @@ import { SPOTIFY_BAR_BOTTOM_OFFSET } from '@/constants/layout'
 
 const SpotifyDisplay = ({
   onRetryAvailable,
-}: { onRetryAvailable?: (available: boolean) => void } = {}) => {
+  onPlayerRetry,
+}: {
+  onRetryAvailable?: (available: boolean) => void
+  onPlayerRetry?: (retry: (() => void) | null) => void
+} = {}) => {
   const { isLoggedIn } = useSpotifyAuth()
   const spotifyData = useSpotifyData()
   const { connectionStatus } = useWebSocketConnection()
   const { execute: executeSpotify } = useSpotifyCommand()
 
-  // Latched server truth over the flapping device list (see hook).
-  const stable = useLatchedSpotifyPresence(spotifyData.devices)
+  const pathname = usePathname()
+  const isDashboard = pathname === '/'
+  const { player, isReady, deviceId, tokenError, retryPlayer } =
+    useSpotifyWebPlayback()
+  const stable = useLatchedSpotifyPresence(spotifyData.devices, deviceId)
 
   // Device selection state (volume state lives in useSpotifyVolumeSync)
   const { selectedDeviceId, deviceMenuAnchor, deviceDispatch } =
@@ -56,16 +63,7 @@ const SpotifyDisplay = ({
     executeSpotify,
   })
 
-  const { player, isReady, deviceId } = useSpotifyWebPlayback()
-
-  // Enable remote Spotify control from controllers
-  useDashboardRegistration(player)
-
-  // Dashboard-only visibility: the bar stays mounted on every route so
-  // the Web Playback SDK instance never drops, but its UI is hidden
-  // off-dashboard via CSS (no early return — all hooks above run).
-  const pathname = usePathname()
-  const isDashboard = pathname === '/'
+  useDashboardRegistration(isDashboard ? player : null)
 
   const isPlaying = spotifyData.playback?.is_playing ?? false
   // Displayed state: shared optimistic value while fresh so every surface
@@ -98,9 +96,16 @@ const SpotifyDisplay = ({
     listed: stable.listed,
   })
 
+  const retryAvailable =
+    isDashboard && isLoggedIn && (showConnectButton || !!tokenError)
   useEffect(() => {
-    onRetryAvailable?.(isLoggedIn && showConnectButton)
-  }, [isLoggedIn, showConnectButton, onRetryAvailable])
+    onRetryAvailable?.(retryAvailable)
+  }, [retryAvailable, onRetryAvailable])
+  useEffect(() => {
+    onPlayerRetry?.(
+      isDashboard && isLoggedIn && tokenError ? retryPlayer : null
+    )
+  }, [isDashboard, isLoggedIn, tokenError, retryPlayer, onPlayerRetry])
 
   if (!isLoggedIn) {
     return (

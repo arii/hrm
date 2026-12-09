@@ -4,6 +4,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Typography from '@mui/material/Typography'
 import type { SpotifyDevice } from '@/types/core'
+import { isLocalBrowserDevice } from '@/lib/spotify/browserPlayer'
 import {
   dedupeDevicesByName,
   spotifyDeviceLabel,
@@ -14,6 +15,12 @@ interface SpotifyDeviceDropdownProps {
   selectedDeviceId: string
   disabled: boolean
   onSelect: (deviceId: string) => void
+  /**
+   * This browser's SDK device_id (minted by the owning dashboard tab and
+   * shared via localStorage). The matching entry is labelled
+   * "(This Browser)" so identical names stay tellable apart (#9961).
+   */
+  localDeviceId?: string | null
 }
 
 /**
@@ -26,39 +33,51 @@ const SpotifyDeviceDropdown = ({
   selectedDeviceId,
   disabled,
   onSelect,
-}: SpotifyDeviceDropdownProps) => (
-  <Box sx={{ mt: 2 }}>
-    <Typography variant="body2" sx={{ color: 'grey.400', mb: 1 }}>
-      Device
-    </Typography>
-    <FormControl fullWidth size="small">
-      <Select
-        value={selectedDeviceId}
-        onChange={(e) => onSelect(e.target.value)}
-        disabled={disabled}
-        sx={{
-          color: 'white',
-          '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'grey.600',
-          },
-          '& .MuiSvgIcon-root': {
+  localDeviceId = null,
+}: SpotifyDeviceDropdownProps) => {
+  const deduped = dedupeDevicesByName(devices)
+  const visibleDevices =
+    localDeviceId &&
+    devices.some((d) => d.id === localDeviceId) &&
+    !deduped.some((d) => d.id === localDeviceId)
+      ? [...deduped, devices.find((d) => d.id === localDeviceId)!]
+      : deduped
+  return (
+    <Box sx={{ mt: 2 }}>
+      <Typography variant="body2" sx={{ color: 'grey.400', mb: 1 }}>
+        Device
+      </Typography>
+      <FormControl fullWidth size="small">
+        <Select
+          value={selectedDeviceId}
+          onChange={(e) => onSelect(e.target.value)}
+          disabled={disabled}
+          sx={{
             color: 'white',
-          },
-        }}
-        data-testid="spotify-device-select"
-      >
-        {dedupeDevicesByName(devices).map((device) => (
-          <MenuItem
-            key={device.id}
-            value={device.id}
-            data-testid={`spotify-device-select-option-${device.id}`}
-          >
-            {spotifyDeviceLabel(device)} {device.is_active && '(Active)'}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  </Box>
-)
+            '& .MuiOutlinedInput-notchedOutline': {
+              borderColor: 'grey.600',
+            },
+            '& .MuiSvgIcon-root': {
+              color: 'white',
+            },
+          }}
+          data-testid="spotify-device-select"
+        >
+          {visibleDevices.map((device) => (
+            <MenuItem
+              key={device.id}
+              value={device.id}
+              data-testid={`spotify-device-select-option-${device.id}`}
+            >
+              {spotifyDeviceLabel(device)} {device.is_active && '(Active)'}
+              {isLocalBrowserDevice(device.id, localDeviceId) &&
+                ' (This Browser)'}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    </Box>
+  )
+}
 
 export default SpotifyDeviceDropdown

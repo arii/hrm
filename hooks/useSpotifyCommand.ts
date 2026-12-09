@@ -7,6 +7,7 @@ import {
 } from '@/context/WebSocketContext'
 import { SpotifyCommandMessage, SpotifyCommand } from '@/types/websocket'
 import { HRM_WEB_PLAYER_NAME } from '@/constants/spotify'
+import { useLocalBrowserDeviceId } from '@/lib/spotify/browserPlayer'
 import { resolveTargetDeviceId } from '@/lib/spotify/deviceResolution'
 
 /**
@@ -61,12 +62,15 @@ export interface ExecuteSpotify {
 export const useSpotifyCommand = () => {
   const spotifyData = useSpotifyData()
   const { sendData } = useWebSocketConnection()
+  const localDeviceId = useLocalBrowserDeviceId()
 
   // Simplified state selectors from the unified bus
   const activeDevice = spotifyData.devices?.find((d) => d.is_active) || null
 
   const hrmPlayer =
-    spotifyData.devices?.find((d) => d.name === HRM_WEB_PLAYER_NAME) || null
+    spotifyData.devices?.find((d) => d.id === localDeviceId) ??
+    spotifyData.devices?.find((d) => d.name === HRM_WEB_PLAYER_NAME) ??
+    null
 
   /**
    * Dispatches a Spotify command via WebSocket.
@@ -97,6 +101,6 @@ export const useSpotifyCommand = () => {
     activeDevice,
     hrmPlayer,
     playback: spotifyData.playback, // Track, progress, volume
-    isHrmPlayerActive: activeDevice?.name === HRM_WEB_PLAYER_NAME,
+    isHrmPlayerActive: !!hrmPlayer && activeDevice?.id === hrmPlayer.id,
   }
 }

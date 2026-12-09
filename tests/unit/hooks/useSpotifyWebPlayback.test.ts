@@ -13,6 +13,8 @@ jest.mock('next-auth/react', () => ({
   useSession: jest.fn(() => ({ data: null, status: 'authenticated' })),
 }))
 
+jest.mock('next/navigation', () => ({ usePathname: () => '/' }))
+
 jest.mock('@/hooks/useSpotifyAuth', () => ({
   useSpotifyAuth: jest.fn(() => ({ status: 'authenticated' })),
 }))
@@ -52,10 +54,22 @@ describe('useSpotifyWebPlayback', () => {
   let mockAddError: jest.Mock
 
   beforeEach(() => {
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: {
+        request: async (
+          _name: string,
+          _options: LockOptions,
+          run: () => Promise<void>
+        ) => run(),
+      },
+    })
+    sessionStorage.clear()
     jest.spyOn(console, 'log').mockImplementation(() => {})
     jest.spyOn(console, 'error').mockImplementation(() => {})
 
     jest.clearAllMocks()
+    mockSignOut.mockResolvedValue(undefined)
     mockAddError = jest.fn()
     mockUseError.mockReturnValue({ addError: mockAddError })
     mockUseSpotifyAuth.mockReturnValue({ status: 'authenticated' })
@@ -81,15 +95,14 @@ describe('useSpotifyWebPlayback', () => {
   })
 
   it('should call signOut and addError on 401 error from fetchWithRetry', async () => {
-    mockFetchWithRetry.mockResolvedValue({
-      ok: false,
-      status: 401,
-      json: () => Promise.resolve({}),
+    mockFetchWithRetry.mockRejectedValue({
+      code: 'HTTP_ERROR_401',
     })
 
     renderHook(() => useSpotifyWebPlayback())
 
     // The hook's getOAuthToken is called by the Spotify Player constructor.
+    await waitFor(() => expect(window.Spotify.Player).toHaveBeenCalled())
     const playerOptions = (window.Spotify.Player as jest.Mock).mock.calls[0][0]
     await playerOptions.getOAuthToken(() => {})
 
@@ -113,6 +126,7 @@ describe('useSpotifyWebPlayback', () => {
 
     renderHook(() => useSpotifyWebPlayback())
 
+    await waitFor(() => expect(window.Spotify.Player).toHaveBeenCalled())
     const playerOptions = (window.Spotify.Player as jest.Mock).mock.calls[0][0]
     await playerOptions.getOAuthToken(() => {})
 

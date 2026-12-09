@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Box from '@mui/material/Box'
 import BottomNavBar from '@/components/BottomNavBar'
@@ -52,14 +52,24 @@ export function FooterStack({
   isDashboard: boolean
 }) {
   const [showPlayerRetry, setShowPlayerRetry] = useState(false)
+  const [playerRetry, setPlayerRetry] = useState<(() => void) | null>(null)
+  const updatePlayerRetry = useCallback((retry: (() => void) | null) => {
+    setPlayerRetry(() => retry)
+  }, [])
   return (
     <>
       {pageMotion}
       <Box data-testid="global-spotify-footer-wrapper" sx={{ display: 'none' }}>
-        <SpotifyDisplay onRetryAvailable={setShowPlayerRetry} />
+        <SpotifyDisplay
+          onRetryAvailable={setShowPlayerRetry}
+          onPlayerRetry={updatePlayerRetry}
+        />
       </Box>
       {isDashboard ? (
-        <DashboardMenu showPlayerRetry={showPlayerRetry} />
+        <DashboardMenu
+          showPlayerRetry={showPlayerRetry}
+          onPlayerRetry={playerRetry}
+        />
       ) : (
         <>
           <Footer />

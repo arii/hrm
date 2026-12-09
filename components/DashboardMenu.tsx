@@ -21,8 +21,10 @@ const LINKS = [
 
 export default function DashboardMenu({
   showPlayerRetry = false,
+  onPlayerRetry = null,
 }: {
   showPlayerRetry?: boolean
+  onPlayerRetry?: (() => void) | null
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const { isLoggedIn } = useSpotifyAuth()
@@ -71,6 +73,16 @@ export default function DashboardMenu({
           <AuthButton providerId="spotify" providerName="Spotify" menuItem />
         )}
         {isLoggedIn && showPlayerRetry && <DeviceRecommendation menuItem />}
+        {isLoggedIn && showPlayerRetry && onPlayerRetry && (
+          <MenuItem
+            onClick={() => {
+              onPlayerRetry()
+              close()
+            }}
+          >
+            Retry browser player
+          </MenuItem>
+        )}
       </Menu>
     </>
   )
