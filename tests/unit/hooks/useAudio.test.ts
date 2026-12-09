@@ -17,7 +17,8 @@ jest.mock('@/context/WebSocketContext', () => ({
 jest.mock('@/utils/audioManager', () => ({
   audioManager: {
     loadAudio: jest.fn(),
-    playShort: jest.fn(),
+    playCountdown: jest.fn(),
+    stopCountdown: jest.fn(),
     playLong: jest.fn(),
     onLocalChange: jest.fn(() => () => {}),
   },
@@ -30,6 +31,9 @@ describe('useAudio', () => {
   const setup = (overrides: Record<string, unknown> = {}) => {
     ;(useWebSocketConnection as jest.Mock).mockReturnValue({ sendData })
     mockedUseTimerData.mockReturnValue({
+      isRunning: true,
+      currentPhase: 'PREPARE',
+      timeRemaining: 3,
       soundToPlay: null,
       soundEventId: 0,
       ...overrides,
@@ -46,18 +50,18 @@ describe('useAudio', () => {
     jest.restoreAllMocks()
   })
 
-  it('plays the short sound for COUNTDOWN events', () => {
+  it('plays the combined clip at three seconds', () => {
     setup({ soundToPlay: 'COUNTDOWN', soundEventId: 1 })
     renderHook(() => useAudio())
-    expect(audioManager.playShort).toHaveBeenCalledTimes(1)
+    expect(audioManager.playCountdown).toHaveBeenCalledTimes(1)
     expect(audioManager.playLong).not.toHaveBeenCalled()
   })
 
   it.each(['WORK', 'REST'])('plays the long sound for %s events', (sound) => {
-    setup({ soundToPlay: sound, soundEventId: 2 })
+    setup({ soundToPlay: sound, soundEventId: 2, timeRemaining: 0 })
     renderHook(() => useAudio())
     expect(audioManager.playLong).toHaveBeenCalledTimes(1)
-    expect(audioManager.playShort).not.toHaveBeenCalled()
+    expect(audioManager.playCountdown).not.toHaveBeenCalled()
   })
 
   it('ignores repeat deliveries of the same event id', () => {
@@ -69,19 +73,19 @@ describe('useAudio', () => {
   })
 
   it('stays silent without a sound or event id', () => {
-    setup({ soundToPlay: null, soundEventId: 4 })
+    setup({ soundToPlay: null, soundEventId: 4, timeRemaining: 0 })
     const { unmount } = renderHook(() => useAudio())
     unmount()
-    setup({ soundToPlay: 'WORK', soundEventId: 0 })
+    setup({ soundToPlay: 'WORK', soundEventId: 0, timeRemaining: 0 })
     renderHook(() => useAudio())
-    expect(audioManager.playShort).not.toHaveBeenCalled()
+    expect(audioManager.playCountdown).not.toHaveBeenCalled()
     expect(audioManager.playLong).not.toHaveBeenCalled()
   })
 
   it('warns on unknown sound types', () => {
-    setup({ soundToPlay: 'BELL', soundEventId: 5 })
+    setup({ soundToPlay: 'BELL', soundEventId: 5, timeRemaining: 0 })
     renderHook(() => useAudio())
-    expect(audioManager.playShort).not.toHaveBeenCalled()
+    expect(audioManager.playCountdown).not.toHaveBeenCalled()
     expect(audioManager.playLong).not.toHaveBeenCalled()
     expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining('Unknown sound type')

@@ -1,28 +1,42 @@
+import { once } from 'node:events'
+import WebSocket from 'ws'
 import { expect, test } from './fixtures'
 import {
   mockLoggedInSession,
   startTimer,
   stopTimer,
   waitForPageReady,
+  waitForWebSocketConnection,
 } from './lib'
 
-type PlayLog = { calls: string[] }
+type PlayLog = {
+  calls: string[]
+  countdown?: HTMLMediaElement
+  countdownTimes: (string | null | undefined)[]
+}
 
 // End-to-end guard for the timer beeps: server timer -> WebSocket ->
 // useAudio -> audioManager -> HTMLMediaElement.play on the dashboard.
 test.describe('Timer audio', () => {
   test('dashboard plays countdown and phase beeps when the timer runs', async ({
     dashboardPage,
-    controlPage,
-  }) => {
+    request,
+  }, testInfo) => {
     test.setTimeout(60_000)
 
     await dashboardPage.addInitScript(() => {
-      const log: PlayLog = { calls: [] }
+      const log: PlayLog = { calls: [], countdownTimes: [] }
       ;(window as unknown as { __audioLog: PlayLog }).__audioLog = log
       const originalPlay = HTMLMediaElement.prototype.play
       HTMLMediaElement.prototype.play = function play() {
         log.calls.push(this.currentSrc || this.src)
+        if (this.src.endsWith('/countdown-go.wav')) {
+          log.countdown = this
+          log.countdownTimes.push(
+            document.querySelector('[data-testid="timer-countdown"]')
+              ?.textContent
+          )
+        }
         return originalPlay.call(this)
       }
     })
@@ -42,24 +56,75 @@ test.describe('Timer audio', () => {
     // Unlock primes each beep once; anything beyond that is a timer beep.
     await expect.poll(playedFiles).toHaveLength(2)
 
-    await controlPage.goto('/client/control')
-    await waitForPageReady(controlPage)
-    await startTimer(controlPage)
+    const websocketUrl = new URL('/ws', testInfo.project.use.baseURL)
+    websocketUrl.protocol = 'ws:'
+    let socket = new WebSocket(websocketUrl)
+    const send = (message: object) => socket.send(JSON.stringify(message))
+    const command = (command: 'START' | 'PAUSE' | 'STOP') =>
+      send({ type: 'TIMER_COMMAND', command })
+    const phase = dashboardPage.getByTestId('timer-phase')
+    const countdown = () =>
+      dashboardPage.evaluate(() => {
+        const audio = (window as unknown as { __audioLog: PlayLog }).__audioLog
+          .countdown
+        return { paused: audio?.paused, time: audio?.currentTime }
+      })
+    const timerPlays = async () => (await playedFiles()).slice(2)
+    const expectPlayingAtThree = async (count: number) => {
+      await expect
+        .poll(() =>
+          dashboardPage.evaluate(() =>
+            (
+              window as unknown as { __audioLog: PlayLog }
+            ).__audioLog.countdownTimes.slice(1)
+          )
+        )
+        .toEqual(Array<string>(count).fill('03'))
+      await expect.poll(async () => (await countdown()).paused).toBe(false)
+    }
+    const expectRewound = async () => {
+      await expect.poll(countdown).toEqual({ paused: true, time: 0 })
+    }
+    try {
+      await once(socket, 'open')
+      command('START')
+      await expectPlayingAtThree(1)
+      command('PAUSE')
+      await expectRewound()
+      command('START')
+      await expect(phase).toHaveText('WORK')
+      expect(await timerPlays()).toEqual(['countdown-go.wav', 'beep-hi.wav'])
 
-    await expect
-      .poll(
-        async () => {
-          const files = (await playedFiles()).slice(2)
-          return {
-            countdown: files.includes('beep-07.wav'),
-            phase: files.includes('beep-01a.wav'),
-          }
-        },
-        { timeout: 30_000 }
-      )
-      .toEqual({ countdown: true, phase: true })
+      command('STOP')
+      await expect(phase).not.toHaveText('WORK')
+      command('START')
+      await expectPlayingAtThree(2)
+      const disconnected = once(socket, 'close')
+      const reset = await request.post('/api/debug/reset')
+      expect(reset.ok()).toBe(true)
+      await expectRewound()
+      await disconnected
+      await waitForWebSocketConnection(dashboardPage)
+      socket = new WebSocket(websocketUrl)
+      await once(socket, 'open')
 
-    await stopTimer(controlPage, dashboardPage)
+      send({ type: 'TIMER_CONFIG', workDuration: 2, restDuration: 10 })
+      command('START')
+      await expectPlayingAtThree(3)
+      await expect(phase).toHaveText('WORK')
+      await expect(phase).toHaveText('REST', { timeout: 3000 })
+      await expect
+        .poll(timerPlays)
+        .toEqual([
+          'countdown-go.wav',
+          'beep-hi.wav',
+          'countdown-go.wav',
+          'countdown-go.wav',
+          'beep-hi.wav',
+        ])
+    } finally {
+      socket.close()
+    }
   })
 
   test('muting beeps on one dashboard silences dashboards on other devices', async ({
@@ -75,7 +140,7 @@ test.describe('Timer audio', () => {
     })
     await mockLoggedInSession(otherDevice)
     await otherDevice.addInitScript(() => {
-      const log: PlayLog = { calls: [] }
+      const log: Pick<PlayLog, 'calls'> = { calls: [] }
       ;(window as unknown as { __audioLog: PlayLog }).__audioLog = log
       const originalPlay = HTMLMediaElement.prototype.play
       HTMLMediaElement.prototype.play = function play() {
