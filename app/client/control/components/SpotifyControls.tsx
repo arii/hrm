@@ -17,6 +17,7 @@ import { SPOTIFY_BRAND_COLOR } from '@/constants/spotify'
 import SpotifyControlsHeader from './SpotifyControlsHeader'
 import SpotifyTrackDisplay from './SpotifyTrackDisplay'
 import SpotifyDeviceDropdown from './SpotifyDeviceDropdown'
+import { useLocalBrowserDeviceId } from '@/lib/spotify/browserPlayer'
 import { useSpotifyControlDevice } from './useSpotifyControlDevice'
 import { useSpotifyControlVolume } from './useSpotifyControlVolume'
 import { useSpotifyControlCommands } from './useSpotifyControlCommands'
@@ -29,6 +30,7 @@ const SpotifyControls = () => {
   const { execute: executeSpotify } = useSpotifyCommand()
   const { devices = [] } = spotifyData // Default to empty array if undefined
   const { showWarning } = useAppSnackbar()
+  const localDeviceId = useLocalBrowserDeviceId()
 
   const { selectedDeviceId, selectDevice, resolveTargetDeviceId } =
     useSpotifyControlDevice({
@@ -36,6 +38,7 @@ const SpotifyControls = () => {
       connectionStatus,
       spotifyServiceInitialized,
       sendData,
+      localDeviceId,
     })
 
   const {
@@ -83,6 +86,7 @@ const SpotifyControls = () => {
         selectedDeviceId={selectedDeviceId}
         disabled={connectionStatus !== 'Connected'}
         onSelect={handleDeviceSelect}
+        localDeviceId={localDeviceId}
       />
     ) : null
 

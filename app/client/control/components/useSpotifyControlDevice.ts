@@ -10,11 +10,13 @@ export const useSpotifyControlDevice = ({
   connectionStatus,
   spotifyServiceInitialized,
   sendData,
+  localDeviceId,
 }: {
   devices: SpotifyDevice[]
   connectionStatus: string
   spotifyServiceInitialized: boolean | undefined
   sendData: (data: { type: 'SPOTIFY_COMMAND'; command: 'GET_DEVICES' }) => void
+  localDeviceId?: string | null
 }) => {
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('')
   const prevActiveIdRef = useRef<string | undefined>(undefined)
@@ -29,10 +31,11 @@ export const useSpotifyControlDevice = ({
   const hrmDevice = useMemo(
     () =>
       // The same registration the deduped dropdown lists (the newest).
+      devices.find((d) => d.id === localDeviceId) ??
       dedupeDevicesByName(devices).find(
         (d) => d.name?.toLowerCase() === HRM_WEB_PLAYER_NAME.toLowerCase()
       ),
-    [devices]
+    [devices, localDeviceId]
   )
 
   // Sync selected device with active device
