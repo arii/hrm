@@ -2,6 +2,9 @@ import { Device, SpotifyApi } from '@spotify/web-api-ts-sdk'
 import { SpotifyDevice } from '../types/core'
 import { ServerMessage, SpotifyData } from '../types/websocket'
 import logger from '../utils/logger.server.js'
+import { isTransientConnectionTimeout } from './spotifyBackoff.js'
+
+type DevicePollResult = 'ok' | 'transient-timeout' | 'error'
 
 export class SpotifyDeviceManager {
   private sdk: SpotifyApi
@@ -21,7 +24,7 @@ export class SpotifyDeviceManager {
     this.setState = setState
   }
 
-  public async refreshDevices(): Promise<void> {
+  public async refreshDevices(): Promise<DevicePollResult> {
     try {
       const response = await this.sdk.player.getAvailableDevices()
       const validDevices: SpotifyDevice[] = (response.devices || [])
@@ -58,7 +61,7 @@ export class SpotifyDeviceManager {
           { count: validDevices.length },
           'Devices unchanged, skipping broadcast'
         )
-        return
+        return 'ok'
       }
 
       this.setState((prevState) => ({ ...prevState, devices: validDevices }))
@@ -67,8 +70,17 @@ export class SpotifyDeviceManager {
         payload: this.getState(),
       })
       logger.debug({ count: validDevices.length }, 'Devices refreshed')
+      return 'ok'
     } catch (error) {
+      if (isTransientConnectionTimeout(error)) {
+        logger.warn(
+          { err: error },
+          'Transient timeout fetching Spotify devices'
+        )
+        return 'transient-timeout'
+      }
       logger.error({ err: error }, 'Error fetching Spotify devices')
+      return 'error'
     }
   }
 }

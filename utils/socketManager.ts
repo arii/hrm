@@ -1,4 +1,4 @@
-import { WebSocket, Server as WebSocketServer } from 'ws'
+import { WebSocket, Server as WebSocketServer, type RawData } from 'ws'
 import { z } from 'zod'
 import { IncomingMessage } from 'http'
 import { TLSSocket } from 'tls'
@@ -34,10 +34,10 @@ import { HrmSessionManager } from '../lib/hrm/HrmSessionManager'
 import { AppServices } from '../lib/services'
 import { roundTo, objectFromNonNullishEntries } from '../lib/utils'
 import { isGenericName, filterHrmData } from './hrm'
+import { WS_REPLACED_CLOSE_CODE } from '../constants/websocket'
 
 let getUnifiedStateSnapshot: () => StateSnapshot
 let wsServerInstance: WebSocketServer
-let connectionMonitor: ConnectionMonitor
 let services: AppServices
 
 // State Management:
@@ -46,7 +46,8 @@ let services: AppServices
 // - clientSessionState: Holds internal server state for calculations (e.g., calorie accumulation), not sent to the client.
 const hrmSessionManager = new HrmSessionManager()
 
-const clientSockets = new Map<string, WebSocket>()
+const clientSockets = new Map<string, ExtWebSocket>()
+const detachSocketListeners = new WeakMap<ExtWebSocket, () => void>()
 
 const clientSessionState = new Map<
   string,
@@ -84,8 +85,6 @@ const cleanupClientSession = (clientId: string) => {
       { clientId: clientId, error: err },
       'Error during session cleanup'
     )
-  } finally {
-    clientSockets.delete(clientId)
   }
 }
 
@@ -101,11 +100,15 @@ const getLogMeta = (
   const ip = req.socket.remoteAddress
   const userAgent = req.headers['user-agent']
   const origin = req.headers.origin
+  const forwardedProto = req.headers['x-forwarded-proto']
 
   return {
     clientId,
     ip: isProduction ? '[REDACTED]' : ip,
-    isSecure: req.socket instanceof TLSSocket,
+    isSecure:
+      req.socket instanceof TLSSocket ||
+      (typeof forwardedProto === 'string' &&
+        forwardedProto.trim().toLowerCase() === 'https'),
     origin: isProduction ? '[REDACTED]' : origin,
     userAgent: isProduction ? '[REDACTED]' : userAgent,
     host: req.headers.host || '[UNKNOWN]',
@@ -120,22 +123,23 @@ const initSocketManager = (
   wsServerInstance = wss
   getUnifiedStateSnapshot = getSnapshot
   services = svcs
-  connectionMonitor = new ConnectionMonitor(wss)
+  const connectionMonitor = new ConnectionMonitor(wss)
   connectionMonitor.start()
 
   // Janitor process to clean up stale connections
   // Skip in test environment to avoid interference with fake timers and timing-sensitive tests
-  if (process.env.NODE_ENV !== 'test') {
-    setInterval(() => {
-      const now = Date.now()
-      for (const [clientId, session] of clientSessionState.entries()) {
-        if (now - session.lastUpdate > HRM_STALE_THRESHOLD_MS) {
-          logger.info({ clientId }, 'Stale client detected. Cleaning up.')
-          cleanupClientSession(clientId)
-        }
-      }
-    }, 10000) // Run every 10 seconds
-  }
+  const janitor =
+    process.env.NODE_ENV === 'test'
+      ? undefined
+      : setInterval(() => {
+          const now = Date.now()
+          for (const [clientId, session] of clientSessionState.entries()) {
+            if (now - session.lastUpdate > HRM_STALE_THRESHOLD_MS) {
+              logger.info({ clientId }, 'Stale client detected. Cleaning up.')
+              cleanupClientSession(clientId)
+            }
+          }
+        }, 10000) // Run every 10 seconds
 
   wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
     const extWs = ws as ExtWebSocket
@@ -147,19 +151,25 @@ const initSocketManager = (
     const logMeta = getLogMeta(req, clientId)
     extWs.clientId = clientId
 
-    if (clientSockets.has(clientId)) {
+    const previous = clientSockets.get(clientId)
+    if (previous) {
       logger.info(
         logMeta,
         'Existing socket found. Overwriting with new connection.'
       )
+      detachSocketListeners.get(previous)?.()
+      previous.close(WS_REPLACED_CLOSE_CODE, 'Replaced by a new connection')
+      const deadline = setTimeout(() => previous.terminate(), 1000)
+      deadline.unref()
+      previous.once('close', () => clearTimeout(deadline))
     }
 
     clientSockets.set(clientId, extWs)
 
     extWs.isAlive = true
-    extWs.on('pong', () => {
+    const onPong = () => {
       extWs.isAlive = true
-    })
+    }
 
     logger.info(logMeta, 'WebSocket client connected')
 
@@ -173,20 +183,34 @@ const initSocketManager = (
       logger.info({ clientId }, 'Reconnected with existing session.')
     }
 
-    extWs.on('message', (message) => {
-      handleIncomingMessage(extWs, message.toString(), extWs.clientId)
-    })
+    const onMessage = (message: RawData) => {
+      if (clientSockets.get(clientId) === extWs) {
+        handleIncomingMessage(extWs, message.toString(), clientId)
+      }
+    }
 
-    extWs.on('close', () => {
-      logger.info({ clientId: extWs.clientId }, 'WebSocket client disconnected')
-      // Aggressive 5-second cleanup removed. We now rely strictly on the 30-sec
-      // janitor job. This securely allows a single client to have multiple tabs
-      // open at once without accidentally wiping their session when they close one.
-    })
+    const onClose = () => {
+      detach()
+      if (clientSockets.get(clientId) === extWs) {
+        clientSockets.delete(clientId)
+        logger.info({ clientId }, 'WebSocket client disconnected')
+      }
+    }
+    const detach = () => {
+      extWs.off('pong', onPong)
+      extWs.off('message', onMessage)
+      extWs.off('close', onClose)
+      detachSocketListeners.delete(extWs)
+    }
+    detachSocketListeners.set(extWs, detach)
+    extWs.on('pong', onPong)
+    extWs.on('message', onMessage)
+    extWs.on('close', onClose)
   })
 
   wss.on('close', () => {
     connectionMonitor.stop()
+    clearInterval(janitor)
   })
 }
 
@@ -197,6 +221,10 @@ export const resetSocketManager = () => {
   beepPreference = undefined
   hrmSessionManager.clear()
   clientSessionState.clear()
+  for (const socket of clientSockets.values()) {
+    detachSocketListeners.get(socket)?.()
+  }
+  clientSockets.clear()
 
   // Reset the timer service to ensure clean state for tests
   if (services?.tabataService) {
