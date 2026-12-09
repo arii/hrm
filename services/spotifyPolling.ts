@@ -111,11 +111,7 @@ export class SpotifyPolling implements SpotifyService {
       // every poll interval; anything else keeps the existing handling.
       if (isTransientConnectionTimeout(error)) {
         const delayMs = this.playbackBackoff.recordFailure()
-        logger.warn(
-          { err: error, delayMs },
-          'Transient Spotify playback timeout, backing off'
-        )
-        return
+        logger.debug({ delayMs }, 'Playback poll backing off after timeout')
       }
       await handleSpotifyApiError(error, () => this.checkAndRefreshSdkToken())
     } finally {
@@ -248,7 +244,6 @@ export class SpotifyPolling implements SpotifyService {
 
   public async handleTokenUpdate(tokens: SpotifyTokenPayload): Promise<void> {
     logger.info(
-      { tokens },
       'Spotify token payload received. Updating SDK and forcing poll.'
     )
     this.tokenManager.updateToken(tokens)

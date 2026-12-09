@@ -95,11 +95,13 @@ it('backs off both real SDK socket timeouts, logs warnings and resumes normal po
     expect(recovered - third).toBeGreaterThan(third - second)
     expect(normal - recovered).toBeLessThan(220)
   }
-  for (const message of [
-    'Transient Spotify playback timeout, backing off',
-    'Transient timeout fetching Spotify devices',
-  ]) {
-    const warnings = logs.filter((log) => log.msg === message)
-    expect(warnings.map((log) => log.level)).toEqual([40, 40, 40])
-  }
+  const playbackWarnings = logs.filter((log) =>
+    log.msg?.includes('during Spotify polling')
+  )
+  expect(playbackWarnings.map((log) => log.level)).toEqual([40])
+  expect(playbackWarnings[0]).not.toHaveProperty('err')
+  const deviceWarnings = logs.filter(
+    (log) => log.msg === 'Transient timeout fetching Spotify devices'
+  )
+  expect(deviceWarnings.map((log) => log.level)).toEqual([40, 40, 40])
 }, 15000)

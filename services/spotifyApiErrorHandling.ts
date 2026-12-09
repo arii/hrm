@@ -83,6 +83,9 @@ export async function logSpotifyCommandError(
 /** Poll-error categories the handler treats as expected/handled. */
 export type PollErrorKind = 'rate-limited' | 'unauthorized' | 'network'
 
+const NETWORK_WARNING_INTERVAL_MS = 60_000
+let lastNetworkWarningAt = -Infinity
+
 /**
  * Classifies a polling error by status code, delegating timeout/network
  * detection to the shared spotifyBackoff classifier.
@@ -123,11 +126,13 @@ export async function handleSpotifyApiError(
   }
 
   if (kind === 'network') {
-    const errMsg = (error as { message?: string })?.message || ''
-    logger.warn(
-      { err: error },
-      `Temporary network connectivity issue during Spotify polling: ${errMsg} (suppressed)`
-    )
+    const now = performance.now()
+    if (now - lastNetworkWarningAt >= NETWORK_WARNING_INTERVAL_MS) {
+      logger.warn(
+        'Temporary network connectivity issue during Spotify polling (suppressed)'
+      )
+      lastNetworkWarningAt = now
+    }
     return true // Handled (suppressed)
   }
 

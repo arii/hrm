@@ -1,4 +1,18 @@
 # Nginx configuration for HRM Next.js app
+
+# Catch-all for unknown hosts / IPs
+server {
+    listen 80 default_server;
+    return 444;
+}
+
+server {
+    listen 443 ssl http2 default_server;
+    # SSL certificates (will be configured by certbot)
+    ssl_certificate /etc/letsencrypt/live/YOUR_DOMAIN.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/YOUR_DOMAIN.com/privkey.pem;
+    return 444;
+}
 # Replace YOUR_DOMAIN.com with your actual domain
 
 server {
@@ -14,8 +28,8 @@ server {
     server_name YOUR_DOMAIN.com www.YOUR_DOMAIN.com;
 
     # SSL certificates (will be configured by certbot)
-    # ssl_certificate /etc/letsencrypt/live/YOUR_DOMAIN.com/fullchain.pem;
-    # ssl_certificate_key /etc/letsencrypt/live/YOUR_DOMAIN.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/YOUR_DOMAIN.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/YOUR_DOMAIN.com/privkey.pem;
 
     # Security headers
     add_header X-Frame-Options "SAMEORIGIN" always;
