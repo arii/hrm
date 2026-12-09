@@ -13,7 +13,16 @@ export const pinoOptions: pino.LoggerOptions = {
       : process.env.LOG_LEVEL ||
         (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
   redact: {
-    paths: ['req.headers.cookie', 'req.headers.authorization', 'res.headers'],
+    paths: [
+      'req.headers.cookie',
+      'req.headers.authorization',
+      "req.headers['x-internal-token-secret']",
+      'access_token',
+      'refresh_token',
+      '*.access_token',
+      '*.refresh_token',
+      'res.headers',
+    ],
     remove: true,
   },
 }
@@ -47,6 +56,21 @@ export const isStaticAssetRequest = (url: string | undefined): boolean => {
 
 const httpLogger = pinoHttp({
   logger: logger as pino.Logger,
+  serializers: {
+    req: ({
+      id,
+      method,
+      url,
+      remoteAddress,
+      remotePort,
+    }: pino.SerializedRequest) => ({
+      id,
+      method,
+      url,
+      remoteAddress,
+      remotePort,
+    }),
+  },
   autoLogging: {
     ignore: (req: Request) => isStaticAssetRequest(req.url),
   },
@@ -57,7 +81,19 @@ const httpLogger = pinoHttp({
     res.setHeader('X-Request-Id', id)
     return id
   },
-  customLogLevel: function (_req: Request, res: Response, err?: Error) {
+  customLogLevel: function (req: Request, res: Response, err?: Error) {
+    // Silent for successful GET prefetches with ?_rsc= query param
+    if (req.method === 'GET') {
+      const params = new URLSearchParams(req.url?.split('?')[1] ?? '')
+      if (
+        params.has('_rsc') &&
+        res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        !err
+      ) {
+        return 'silent'
+      }
+    }
     if (res.statusCode >= 400 && res.statusCode < 500) return 'warn'
     if (res.statusCode >= 500 || err) return 'error'
     if (res.statusCode >= 300 && res.statusCode < 400) {
