@@ -10,7 +10,7 @@ import {
 } from 'react'
 import throttle from 'lodash.throttle'
 import logger from '@/utils/logger'
-import { resolveClientId } from '@/utils/clientId'
+import { generateClientId, resolveClientId } from '@/utils/clientId'
 import {
   ActiveAlert,
   ClientCommandMessage,
@@ -18,7 +18,7 @@ import {
   SpotifyData,
   TimerData,
 } from '../types/websocket'
-import { getWebSocketURL } from '../utils/urls'
+import { getBasePath, getWebSocketURL } from '../utils/urls'
 
 import { INITIAL_STATE, reducer } from './webSocketReducer'
 import { ConnectedHrmData as HrmData } from '../types/websocket'
@@ -97,6 +97,10 @@ export const WebSocketProvider = ({
     } catch (error) {
       logger.error('Failed to read clientId query override', error)
     }
+    const { pathname } = window.location
+    if (pathname.replace(/\/$/, '') === getBasePath()) {
+      return generateClientId()
+    }
     // Reading window.localStorage itself can throw when storage is
     // blocked, so resolve each store defensively: resolveClientId only
     // guards getItem/setItem calls, not acquisition of the store.
@@ -116,7 +120,7 @@ export const WebSocketProvider = ({
         local: safeStore(() => window.localStorage, 'local'),
         session: safeStore(() => window.sessionStorage, 'session'),
       },
-      window.location.pathname
+      pathname
     )
   })
 

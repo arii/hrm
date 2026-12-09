@@ -1,6 +1,7 @@
 // File: tests/playwright/simple-smoke.spec.ts
 import { test, expect } from '@playwright/test'
 import { BASE_URL } from './lib'
+import { waitForWebSocketConnection } from './lib/waits'
 
 test.describe('Simple Smoke Test', () => {
   test('should load the homepage and have the correct title', async ({
@@ -24,6 +25,26 @@ test.describe('Simple Smoke Test', () => {
     expect([200, 503]).toContain(detailedResponse.status())
     const detailedData = await detailedResponse.json()
     expect(detailedData).toHaveProperty('status')
+  })
+
+  test('keeps two dashboards and the controller connected in one browser', async ({
+    context,
+    page,
+  }) => {
+    const secondDashboard = await context.newPage()
+    const controller = await context.newPage()
+    await controller.goto(`${BASE_URL}/client/control`)
+    await waitForWebSocketConnection(controller)
+    await page.goto(BASE_URL)
+    await waitForWebSocketConnection(page)
+    await secondDashboard.goto(BASE_URL)
+    await waitForWebSocketConnection(secondDashboard)
+    for (const surface of [controller, page, secondDashboard]) {
+      await expect(surface.locator('body')).toHaveAttribute(
+        'data-connection-status',
+        'connected'
+      )
+    }
   })
 
   test('should have working debug session endpoint', async ({ request }) => {
