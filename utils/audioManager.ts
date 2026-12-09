@@ -24,7 +24,7 @@ const clampPercent = (value: number): number =>
   Math.min(100, Math.max(0, Math.round(value)))
 
 class AudioManager {
-  private shortBeep: HTMLAudioElement | null = null
+  private countdownBeep: HTMLAudioElement | null = null
   private longBeep: HTMLAudioElement | null = null
   private loadedAudio = false
   private preference: BeepPreference = DEFAULT_BEEP_PREFERENCE
@@ -49,8 +49,9 @@ class AudioManager {
 
   private initializeAudio() {
     const basePath = getBasePath()
-    this.shortBeep = new Audio(`${basePath}/assets/beep-07.wav`)
-    this.longBeep = new Audio(`${basePath}/assets/beep-01a.wav`)
+    this.countdownBeep = new Audio(`${basePath}/countdown-go.wav`)
+    this.countdownBeep.preload = 'auto'
+    this.longBeep = new Audio(`${basePath}/beep-hi.wav`)
     this.applyVolume()
   }
 
@@ -77,7 +78,7 @@ class AudioManager {
   private applyVolume() {
     const { muted } = this.preference
     const level = muted ? 0 : this.preference.volume / 100
-    for (const beep of [this.shortBeep, this.longBeep]) {
+    for (const beep of [this.countdownBeep, this.longBeep]) {
       if (!beep) continue
       beep.volume = level
       beep.muted = muted
@@ -138,20 +139,17 @@ class AudioManager {
    * Load audio files (required for iOS - must be triggered by user interaction)
    */
   loadAudio() {
-    if (!this.loadedAudio && this.shortBeep && this.longBeep) {
+    if (!this.loadedAudio && this.countdownBeep && this.longBeep) {
       logger.debug(
         '[AudioManager] Unlocking audio context via user interaction'
       )
       // On iOS you can't play back sounds unless it comes from a user
       // action first, so pretend to play the sound in this callback
-      this.shortBeep
+      this.countdownBeep
         .play()
-        .then(() => {
-          this.shortBeep!.pause()
-          this.shortBeep!.currentTime = 0
-        })
+        .then(() => this.stopCountdown())
         .catch((e) => {
-          logger.warn('[AudioManager] Failed to unlock short beep:', e)
+          logger.warn('[AudioManager] Failed to unlock countdown:', e)
         })
 
       this.longBeep
@@ -168,23 +166,22 @@ class AudioManager {
     }
   }
 
-  /**
-   * Play short beep (countdown seconds)
-   */
-  playShort() {
-    if (this.preference.muted) {
-      logger.debug('[AudioManager] Skipped short beep (Muted)')
-      return
-    }
-    if (!this.shortBeep) {
-      logger.debug('[AudioManager] Short beep audio not initialized')
-      return
-    }
-
-    this.shortBeep.currentTime = 0
-    this.shortBeep.play().catch((e) => {
-      logger.error('[AudioManager] Failed to play short beep:', e)
+  playCountdown(): boolean {
+    const audio = this.countdownBeep
+    if (this.preference.muted || !audio || audio.error) return false
+    audio.currentTime = 0
+    audio.play().catch((e) => {
+      if (e?.name !== 'AbortError') {
+        logger.error('[AudioManager] Failed to play countdown:', e)
+      }
     })
+    return true
+  }
+
+  stopCountdown() {
+    if (!this.countdownBeep) return
+    this.countdownBeep.pause()
+    this.countdownBeep.currentTime = 0
   }
 
   /**

@@ -7,11 +7,22 @@ import {
 } from '@/context/WebSocketContext'
 
 export const useAudio = () => {
-  const timerData = useTimerData()
+  const {
+    currentPhase,
+    isRunning,
+    timeRemaining,
+    workDuration,
+    restDuration,
+    soundToPlay,
+    soundEventId,
+  } = useTimerData()
   const { sendData } = useWebSocketConnection()
+  const phase = useRef(currentPhase)
+  const triggered = useRef(false)
+  const coversBoundary = useRef(false)
+  const crossingBoundary = useRef(false)
+  const lastSoundEventId = useRef(0)
 
-  // Beeps control changes go to the server, which relays them to every
-  // other dashboard so none keeps beeping at the old level.
   useEffect(
     () =>
       audioManager.onLocalChange(({ volume, muted }) => {
@@ -19,31 +30,63 @@ export const useAudio = () => {
       }),
     [sendData]
   )
-  const lastSoundEventId = useRef<number>(0)
+
+  useEffect(() => () => audioManager.stopCountdown(), [])
 
   useEffect(() => {
-    // Only play sound if we have a new sound event
-    if (
-      timerData.soundToPlay &&
-      timerData.soundEventId &&
-      timerData.soundEventId !== lastSoundEventId.current
-    ) {
-      logger.debug(
-        `[useAudio] Triggering sound: ${timerData.soundToPlay} (Event ID: ${timerData.soundEventId})`
-      )
-      lastSoundEventId.current = timerData.soundEventId
+    const newCue =
+      soundToPlay &&
+      soundEventId > 0 &&
+      soundEventId !== lastSoundEventId.current
+    const boundaryCue =
+      newCue && (soundToPlay === 'WORK' || soundToPlay === 'REST')
+    lastSoundEventId.current = soundEventId
 
-      switch (timerData.soundToPlay) {
-        case 'COUNTDOWN':
-          audioManager.playShort() // Will respect isMuted internally
-          break
-        case 'WORK':
-        case 'REST':
-          audioManager.playLong() // Will respect isMuted internally
-          break
-        default:
-          logger.warn(`[useAudio] Unknown sound type: ${timerData.soundToPlay}`)
-      }
+    if (
+      !isRunning ||
+      (phase.current !== currentPhase &&
+        !boundaryCue &&
+        !crossingBoundary.current)
+    ) {
+      audioManager.stopCountdown()
+      coversBoundary.current = false
+      crossingBoundary.current = false
     }
-  }, [timerData.soundToPlay, timerData.soundEventId])
+
+    if (boundaryCue && isRunning) {
+      if (!coversBoundary.current) audioManager.playLong()
+      crossingBoundary.current = coversBoundary.current
+      coversBoundary.current = false
+    } else if (newCue && soundToPlay !== 'COUNTDOWN' && !boundaryCue) {
+      logger.warn(`[useAudio] Unknown sound type: ${soundToPlay}`)
+    }
+
+    if (phase.current !== currentPhase) {
+      phase.current = currentPhase
+      triggered.current = false
+      crossingBoundary.current = false
+    }
+
+    const allowsCountdown =
+      currentPhase === 'PREPARE' ||
+      (currentPhase === 'WORK' && workDuration >= 3) ||
+      (currentPhase === 'REST' && restDuration >= 3)
+    if (
+      isRunning &&
+      allowsCountdown &&
+      timeRemaining === 3 &&
+      !triggered.current
+    ) {
+      triggered.current = true
+      coversBoundary.current = audioManager.playCountdown()
+    }
+  }, [
+    currentPhase,
+    isRunning,
+    timeRemaining,
+    workDuration,
+    restDuration,
+    soundToPlay,
+    soundEventId,
+  ])
 }
