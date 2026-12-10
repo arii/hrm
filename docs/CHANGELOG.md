@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.34.0](https://github.com/arii/hrm/compare/hrm-v0.33.2...hrm-v0.34.0) (2026-12-10)
+
+
+### Features
+
+* **audio:** combined countdown-go.wav, single-trigger countdown with pause/reset cancel and &lt;3s fallback ([#9964](https://github.com/arii/hrm/issues/9964)) ([#9968](https://github.com/arii/hrm/issues/9968)) ([22e98ce](https://github.com/arii/hrm/commit/22e98ce2e5e65c3eb941141f3f62138126028181))
+* **spotify:** remote Control Panel auto-selects the live dashboard player; sticky manual device choice ([#9969](https://github.com/arii/hrm/issues/9969)) ([#9970](https://github.com/arii/hrm/issues/9970)) ([f287376](https://github.com/arii/hrm/commit/f2873769018c3225595616e1a28a1bf95890ed21))
+
+
+### Bug Fixes
+
+* **api:** remove fake-success /api/users route ([#9955](https://github.com/arii/hrm/issues/9955), partial) ([#9956](https://github.com/arii/hrm/issues/9956)) ([631a08d](https://github.com/arii/hrm/commit/631a08d4877f366f8fc2503c1e6a1866f08f7bb6))
+* **client:** gate /client/mock in production and drop stale token-secret setting ([#9954](https://github.com/arii/hrm/issues/9954)) ([#9957](https://github.com/arii/hrm/issues/9957)) ([6ce2945](https://github.com/arii/hrm/commit/6ce29450d46fa64770dab554529b507814884975))
+* **player:** single dashboard-only Web Player per browser, device label, clean unload, token-fetch recovery ([#9961](https://github.com/arii/hrm/issues/9961)) ([#9965](https://github.com/arii/hrm/issues/9965)) ([614b94d](https://github.com/arii/hrm/commit/614b94da59f644d0a6a340653d73fe3e3bca4e7a))
+* **security:** redact tokens in Pino logs, quiet _rsc/polling noise, reject malformed Next-Action, nginx 444 on direct IP ([#9962](https://github.com/arii/hrm/issues/9962)) ([#9966](https://github.com/arii/hrm/issues/9966)) ([11a1dd1](https://github.com/arii/hrm/commit/11a1dd198a547776242ad7043ab42f552f82cc95))
+* **server:** WS duplicate-socket/zombie-listener cleanup, Spotify IPv4-first + backoff, x-forwarded-proto isSecure ([#9963](https://github.com/arii/hrm/issues/9963)) ([#9967](https://github.com/arii/hrm/issues/9967)) ([2b392e4](https://github.com/arii/hrm/commit/2b392e4b71512a2d91182d27d6ae90e17cfbcef4))
+
 ## [0.33.2](https://github.com/arii/hrm/compare/hrm-v0.33.1...hrm-v0.33.2) (2026-12-03)
 
 
