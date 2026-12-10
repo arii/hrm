@@ -196,6 +196,7 @@ export interface SpotifyDevice {
  */
 export interface SpotifyPlaybackState {
   devices: SpotifyDevice[]
+  dashboardPlayerId?: string | null
   playback: {
     track: {
       id: string | null

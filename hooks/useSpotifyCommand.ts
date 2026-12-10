@@ -6,8 +6,10 @@ import {
   useWebSocketConnection,
 } from '@/context/WebSocketContext'
 import { SpotifyCommandMessage, SpotifyCommand } from '@/types/websocket'
-import { HRM_WEB_PLAYER_NAME } from '@/constants/spotify'
-import { useLocalBrowserDeviceId } from '@/lib/spotify/browserPlayer'
+import {
+  isHrmWebPlayerName,
+  useLocalBrowserDeviceId,
+} from '@/lib/spotify/browserPlayer'
 import { resolveTargetDeviceId } from '@/lib/spotify/deviceResolution'
 
 /**
@@ -69,7 +71,8 @@ export const useSpotifyCommand = () => {
 
   const hrmPlayer =
     spotifyData.devices?.find((d) => d.id === localDeviceId) ??
-    spotifyData.devices?.find((d) => d.name === HRM_WEB_PLAYER_NAME) ??
+    spotifyData.devices?.find((d) => d.id === spotifyData.dashboardPlayerId) ??
+    spotifyData.devices?.find((d) => isHrmWebPlayerName(d.name)) ??
     null
 
   /**

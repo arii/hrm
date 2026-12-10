@@ -102,6 +102,7 @@ export type ServerMessage = (
   | { type: 'SPOTIFY_UPDATE'; payload: SpotifyData }
   | { type: 'ACTIVE_ALERTS_UPDATE'; payload: ActiveAlert[] }
   | { type: 'SPOTIFY_SERVICE_INIT_UPDATE'; payload: boolean }
+  | { type: 'DASHBOARD_PLAYER_UPDATE'; payload: string | null }
   | { type: 'BEEP_PREFERENCE_UPDATE'; payload: BeepPreference }
   | { type: 'PONG' } // Add PONG message type for server-to-client heartbeat
   | { type: 'DEVICE_OFFLINE'; payload: { deviceId: string } }
@@ -196,6 +197,11 @@ export interface ClientRegistrationMessage {
   role: 'dashboard' | 'controller'
 }
 
+export interface DashboardPlayerMessage {
+  type: 'DASHBOARD_PLAYER'
+  deviceId: string | null
+}
+
 interface PingMessage {
   type: 'PING'
 }
@@ -210,6 +216,7 @@ export type ClientCommandMessage =
   | GetStateMessage
   | BeepPreferenceMessage
   | ClientRegistrationMessage
+  | DashboardPlayerMessage
   | PingMessage
 
 import { z } from 'zod'
@@ -316,5 +323,9 @@ export const ClientCommandMessageSchema = z.discriminatedUnion('type', [
   GetStateMessageSchema,
   BeepPreferenceMessageSchema,
   ClientRegistrationMessageSchema,
+  z.object({
+    type: z.literal('DASHBOARD_PLAYER'),
+    deviceId: z.string().min(1).max(128).nullable(),
+  }),
   PingMessageSchema, // Add PING schema to the union
 ])

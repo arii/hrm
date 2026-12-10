@@ -128,6 +128,12 @@ export const isLocalBrowserDevice = (
   localDeviceId: string | null | undefined
 ): boolean => !!localDeviceId && deviceId === localDeviceId
 
+export const isHrmWebPlayerName = (name: string | null | undefined) => {
+  const base = HRM_WEB_PLAYER_NAME.toLowerCase()
+  const normalized = name?.toLowerCase()
+  return normalized === base || normalized?.startsWith(`${base} (`) === true
+}
+
 export const readBrowserPlayerName = () => {
   const platform = (
     navigator as Navigator & {

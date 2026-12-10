@@ -40,8 +40,7 @@ const SpotifyDisplay = ({
 
   const pathname = usePathname()
   const isDashboard = pathname === '/'
-  const { player, isReady, deviceId, tokenError, retryPlayer } =
-    useSpotifyWebPlayback()
+  const { isReady, deviceId, tokenError, retryPlayer } = useSpotifyWebPlayback()
   const stable = useLatchedSpotifyPresence(spotifyData.devices, deviceId)
 
   // Device selection state (volume state lives in useSpotifyVolumeSync)
@@ -63,7 +62,7 @@ const SpotifyDisplay = ({
     executeSpotify,
   })
 
-  useDashboardRegistration(isDashboard ? player : null)
+  useDashboardRegistration(isDashboard ? deviceId : null)
 
   const isPlaying = spotifyData.playback?.is_playing ?? false
   // Displayed state: shared optimistic value while fresh so every surface

@@ -335,6 +335,7 @@ export const useWebSocketLifecycle = ({
         const jsonStr = JSON.stringify(data)
         ws.send(jsonStr)
       } else {
+        if (data.type === 'DASHBOARD_PLAYER') return
         throttledConnectionWarning() // Use the throttled warning
         // Queue the action for when connection is restored
         pendingActions.current.push(data)

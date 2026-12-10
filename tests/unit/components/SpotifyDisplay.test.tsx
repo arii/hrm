@@ -626,6 +626,7 @@ describe('SpotifyDisplay', () => {
       mockedUseSpotifyData.mockReturnValue(loggedInData)
       mockedUseConnection.mockReturnValue({
         connectionStatus: 'Connected',
+        sendData: jest.fn(),
       })
     })
 
