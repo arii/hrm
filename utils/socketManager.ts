@@ -5,6 +5,7 @@ import { TLSSocket } from 'tls'
 import {
   ClientCommandMessageSchema,
   ClientRegistrationMessage,
+  DashboardPlayerMessage,
   SpotifyCommandMessage,
   HrmMetadataUpdateMessage,
   TimerCommandMessage,
@@ -48,6 +49,30 @@ const hrmSessionManager = new HrmSessionManager()
 
 const clientSockets = new Map<string, ExtWebSocket>()
 const detachSocketListeners = new WeakMap<ExtWebSocket, () => void>()
+const dashboardPlayers = new Map<ExtWebSocket, string>()
+
+const dashboardPlayerId = () =>
+  Array.from(dashboardPlayers.values()).at(-1) ?? null
+
+const updateDashboardPlayer = (
+  socket: ExtWebSocket,
+  deviceId: string | null
+) => {
+  const previous = dashboardPlayerId()
+  dashboardPlayers.delete(socket)
+  if (deviceId !== null) dashboardPlayers.set(socket, deviceId)
+  const current = dashboardPlayerId()
+  if (current !== previous) {
+    broadcast(
+      wsServerInstance,
+      {
+        type: 'DASHBOARD_PLAYER_UPDATE',
+        payload: current,
+      },
+      'socketManager.DASHBOARD_PLAYER'
+    )
+  }
+}
 
 const clientSessionState = new Map<
   string,
@@ -197,6 +222,7 @@ const initSocketManager = (
       }
     }
     const detach = () => {
+      updateDashboardPlayer(extWs, null)
       extWs.off('pong', onPong)
       extWs.off('message', onMessage)
       extWs.off('close', onClose)
@@ -219,6 +245,7 @@ const initSocketManager = (
  */
 export const resetSocketManager = () => {
   beepPreference = undefined
+  dashboardPlayers.clear()
   hrmSessionManager.clear()
   clientSessionState.clear()
   for (const socket of clientSockets.values()) {
@@ -277,6 +304,7 @@ const handleRegisterClient: IncomingMessageHandler = (
   clientId
 ) => {
   ws.clientType = (message as ClientRegistrationMessage).role
+  if (ws.clientType !== 'dashboard') updateDashboardPlayer(ws, null)
   logger.info({ clientId, clientType: ws.clientType }, 'Client registered')
 }
 
@@ -318,6 +346,10 @@ const handleGetState: IncomingMessageHandler = (ws, _message, _clientId) => {
   const payload: InitialStateSnapshotPayload = {
     ...stateSnapshot,
     hrmData: filteredData,
+    spotifyData: {
+      ...stateSnapshot.spotifyData,
+      dashboardPlayerId: dashboardPlayerId(),
+    },
     ...(beepPreference && { beepPreference }),
   }
   const initialStateMessage: ServerMessage = {
@@ -615,6 +647,11 @@ const messageHandlers: Record<
   SET_MODE: handleSetMode,
   TIMER_CONFIG: handleTimerConfig,
   SPOTIFY_COMMAND: handleSpotifyCommand,
+  DASHBOARD_PLAYER: (ws, message) => {
+    if (ws.clientType === 'dashboard') {
+      updateDashboardPlayer(ws, (message as DashboardPlayerMessage).deviceId)
+    }
+  },
 }
 
 const handleIncomingMessage = (

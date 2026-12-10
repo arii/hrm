@@ -28,6 +28,44 @@ describe('WebSocket Full Integration Test', () => {
     await server.kill()
   })
 
+  it('shares the live dashboard device with a later controller and clears it on disconnect', async () => {
+    const dashboard = new WebSocket(`${wsUrl}?clientId=spotify-dashboard-test`)
+    const control = new WebSocket(`${wsUrl}?clientId=spotify-control-test`)
+    try {
+      await Promise.all([once(dashboard, 'open'), once(control, 'open')])
+      const announced = waitForMessage<ServerMessage>(
+        control,
+        (message) => message.type === 'DASHBOARD_PLAYER_UPDATE'
+      )
+      dashboard.send(
+        JSON.stringify({ type: 'REGISTER_CLIENT', role: 'dashboard' })
+      )
+      dashboard.send(
+        JSON.stringify({ type: 'DASHBOARD_PLAYER', deviceId: 'gym-tv' })
+      )
+      expect(await announced).toMatchObject({ payload: 'gym-tv' })
+
+      const snapshot = waitForMessage<ServerMessage>(
+        control,
+        (message) => message.type === 'INITIAL_STATE'
+      )
+      control.send(JSON.stringify({ type: 'GET_STATE' }))
+      expect(await snapshot).toMatchObject({
+        payload: { spotifyData: { dashboardPlayerId: 'gym-tv' } },
+      })
+
+      const cleared = waitForMessage<ServerMessage>(
+        control,
+        (message) => message.type === 'DASHBOARD_PLAYER_UPDATE'
+      )
+      dashboard.close()
+      expect(await cleared).toMatchObject({ payload: null })
+    } finally {
+      dashboard.close()
+      control.close()
+    }
+  })
+
   it('replaces the old role/socket and logs only the active socket missing its heartbeat', async () => {
     const clientId = 'duplicate-socket-integration'
     const url = `${wsUrl}?clientId=${clientId}`

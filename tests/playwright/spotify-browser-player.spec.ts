@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 
 const storageState = process.env.SPOTIFY_STORAGE_STATE
 const deviceKey = 'hrm-spotify-local-device-id'
@@ -29,6 +29,69 @@ test('custom player label persists after reload and can be cleared', async ({
   await input.blur()
   await page.reload()
   await expect(input).toHaveValue('')
+})
+
+test('remote device selection prefers the live dashboard and preserves explicit choices', async ({
+  page,
+}, testInfo) => {
+  let socket: WebSocketRoute | undefined
+  await page.routeWebSocket('**/ws?*', (ws) => {
+    ws.onMessage((raw) => {
+      if (JSON.parse(String(raw)).type === 'GET_STATE') socket = ws
+    })
+  })
+  await page.goto('/client/control')
+  await expect.poll(() => !!socket).toBe(true)
+  expect(await deviceId(page)).toBeNull()
+  const stale = {
+    id: 'stale',
+    name: 'HRM Web Player (Linux · Chrome · dcb8)',
+    is_active: false,
+  }
+  const dashboard = { id: 'dashboard', name: 'Gym TV', is_active: false }
+  const phone = { id: 'phone', name: 'Phone', is_active: false }
+  const speaker = { id: 'speaker', name: 'Speaker', is_active: false }
+  const poll = (devices: (typeof stale)[]) =>
+    socket!.send(
+      JSON.stringify({
+        type: 'SPOTIFY_UPDATE',
+        payload: { devices },
+      })
+    )
+  const select = page.getByTestId('spotify-device-select').getByRole('combobox')
+  poll([stale, dashboard, phone, speaker])
+  await expect(select).toHaveText(stale.name)
+  socket!.send(
+    JSON.stringify({ type: 'DASHBOARD_PLAYER_UPDATE', payload: dashboard.id })
+  )
+  await expect(select).toHaveText(dashboard.name)
+  await select.click()
+  await page.getByTestId('spotify-device-select-option-phone').click()
+  poll([stale, dashboard, phone, { ...speaker, is_active: true }])
+  await select.click()
+  await expect(
+    page.getByTestId('spotify-device-select-option-speaker')
+  ).toHaveText('Speaker (Active)')
+  await page.keyboard.press('Escape')
+  await expect(select).toHaveText(phone.name)
+  await page.screenshot({ path: testInfo.outputPath('sticky-device.png') })
+  await select.click()
+  await page.getByTestId('spotify-device-select-option-stale').click()
+  poll([stale, dashboard, { ...phone, is_active: true }, speaker])
+  await select.click()
+  await expect(
+    page.getByTestId('spotify-device-select-option-phone')
+  ).toHaveText('Phone (Active)')
+  await page.keyboard.press('Escape')
+  await expect(select).toHaveText(stale.name)
+  poll([dashboard, { ...phone, is_active: true }, speaker])
+  await expect(select).toHaveText('Phone (Active)')
+  poll([stale, dashboard, phone, speaker])
+  await expect(select).toHaveText(dashboard.name)
+  socket!.send(
+    JSON.stringify({ type: 'DASHBOARD_PLAYER_UPDATE', payload: null })
+  )
+  await expect(select).toHaveText(stale.name)
 })
 
 test.describe('real Spotify session', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { HRM_WEB_PLAYER_NAME, STABLE_ACTIVE_POLLS } from '@/constants/spotify'
+import { STABLE_ACTIVE_POLLS } from '@/constants/spotify'
+import { isHrmWebPlayerName } from '@/lib/spotify/browserPlayer'
 import type { SpotifyDevice } from '@/types/core'
 
 interface LatchedSpotifyPresence {
@@ -33,7 +34,7 @@ export const useLatchedSpotifyPresence = (
     const isHrm = (device: SpotifyDevice) =>
       localDeviceId
         ? device.id === localDeviceId
-        : device.name === HRM_WEB_PLAYER_NAME
+        : isHrmWebPlayerName(device.name)
     const listed = devices.some(isHrm)
     negActive.current = active ? 0 : negActive.current + 1
     negListed.current = listed ? 0 : negListed.current + 1

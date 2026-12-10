@@ -39,6 +39,7 @@ const SpotifyControls = () => {
       spotifyServiceInitialized,
       sendData,
       localDeviceId,
+      dashboardPlayerId: spotifyData.dashboardPlayerId,
     })
 
   const {

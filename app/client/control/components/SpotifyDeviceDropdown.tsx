@@ -36,12 +36,14 @@ const SpotifyDeviceDropdown = ({
   localDeviceId = null,
 }: SpotifyDeviceDropdownProps) => {
   const deduped = dedupeDevicesByName(devices)
-  const visibleDevices =
-    localDeviceId &&
-    devices.some((d) => d.id === localDeviceId) &&
-    !deduped.some((d) => d.id === localDeviceId)
-      ? [...deduped, devices.find((d) => d.id === localDeviceId)!]
-      : deduped
+  const visibleDevices = [
+    ...deduped,
+    ...devices.filter(
+      (d) =>
+        (d.id === localDeviceId || d.id === selectedDeviceId) &&
+        !deduped.some((entry) => entry.id === d.id)
+    ),
+  ]
   return (
     <Box sx={{ mt: 2 }}>
       <Typography variant="body2" sx={{ color: 'grey.400', mb: 1 }}>

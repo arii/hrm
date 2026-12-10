@@ -109,6 +109,14 @@ export const reducer = (
         ...state,
         spotifyData: { ...state.spotifyData, ...message.payload },
       }
+    case 'DASHBOARD_PLAYER_UPDATE':
+      return {
+        ...state,
+        spotifyData: {
+          ...state.spotifyData,
+          dashboardPlayerId: message.payload,
+        },
+      }
     case 'ACTIVE_ALERTS_UPDATE': {
       const now = Date.now()
       const adjustedAlerts = message.payload.map((alert) => ({
