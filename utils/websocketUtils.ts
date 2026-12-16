@@ -94,6 +94,9 @@ export const broadcast = (
 /**
  * Monitors WebSocket connections, terminates stale ones, and performs periodic heartbeats.
  */
+/** Consecutive missed pongs before a socket is terminated as stale. */
+export const MAX_MISSED_PONGS = 3
+
 export class ConnectionMonitor {
   private wss: WebSocketServer
   private watchdogInterval: number
@@ -157,11 +160,18 @@ export class ConnectionMonitor {
         const extWs = ws as ExtWebSocket
 
         if (extWs.isAlive === false) {
-          logger.warn(
-            { clientId: extWs.clientId },
-            'Terminating stale WebSocket connection due to missed heartbeat.'
-          )
-          return extWs.terminate()
+          // A backgrounded tab can miss a pong without being dead; only
+          // terminate after several consecutive missed pongs.
+          extWs.missedPongs = (extWs.missedPongs ?? 0) + 1
+          if (extWs.missedPongs >= MAX_MISSED_PONGS) {
+            logger.warn(
+              { clientId: extWs.clientId, missedPongs: extWs.missedPongs },
+              'Terminating stale WebSocket connection due to missed heartbeats.'
+            )
+            return extWs.terminate()
+          }
+        } else {
+          extWs.missedPongs = 0
         }
 
         extWs.isAlive = false
