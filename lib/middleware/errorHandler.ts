@@ -28,7 +28,12 @@ export function withErrorHandler<T>(
       return await handler(req, context)
     } catch (error) {
       if (error instanceof ApiError) {
-        logger.warn({ err: error }, `API Error: ${error.message}`)
+        // Expected client errors (401/403/404): warn without the error
+        // object, whose stack trace is log noise for a handled response.
+        logger.warn(
+          { statusCode: error.statusCode },
+          `API Error: ${error.message}`
+        )
         return NextResponse.json(
           { error: error.message },
           { status: error.statusCode }

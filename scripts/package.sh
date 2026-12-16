@@ -1,25 +1,26 @@
 #!/bin/bash
 set -euo pipefail
 
-echo "📦 Packaging HRM (Hybrid Standalone + Custom Server)..."
+echo "📦 Packaging HRM (Production Build + Custom Server)..."
 
 # 1. Clean previous artifacts
 rm -rf release_build
 mkdir -p release_build
 
-# 2. Copy the Next.js Standalone build as the base
-# This gives us a minimal .next folder and a partial node_modules
-echo "📋 Copying Standalone base..."
-cp -r .next/standalone/node_modules release_build/
-cp -r .next/standalone/.next release_build/
+# 2. Copy the Next.js production build as the base (.next_prod,
+# non-standalone: the custom server is the entry, see #9975), plus the
+# production dependencies the standalone tracer used to provide.
+echo "📋 Copying production build..."
+cp -r .next_prod release_build/
+cp package.json pnpm-lock.yaml release_build/
+echo "📋 Installing production dependencies..."
+(cd release_build && pnpm install --prod --frozen-lockfile --ignore-workspace)
 
 # 3. Restore Client-Side Static Assets
-# Standalone excludes 'public' and '.next/static' by default; we need them.
+# '.next_prod/static' already rides along with the build copy above.
 echo "📋 Restoring static assets..."
 mkdir -p release_build/public
 cp -r public/* release_build/public/
-mkdir -p release_build/.next/static
-cp -r .next/static/* release_build/.next/static/
 
 # 4. Copy Custom Server Artifacts
 # Your 'server.mjs' expects to find '.next' in the same directory.

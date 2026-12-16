@@ -4,8 +4,10 @@
  * so the divergences from the root config below are INTENTIONAL, not drift.
  * Do not "sync" them blindly; each is load-bearing or behavior-neutral:
  *
- * - output: 'standalone' — the hybrid packaging strategy (package.sh) ships
- *   the standalone server; the root config instead uses distDir '.next_prod'.
+ * - No output: 'standalone' — the custom server (dist/server.js) is the
+ *   intended entry, and Next warns on every startup when a non-standalone
+ *   server loads a standalone build (#9975). Packaging (package.sh) ships
+ *   the regular .next_prod build plus production dependencies instead.
  * - No basePath/rewrites() — prod serves at domain root with a root
  *   NEXTAUTH_URL, so the root config's subpath logic would evaluate to ''.
  *   The unconditional '/hrm' redirect matches the root config's root-serving
@@ -33,7 +35,7 @@ const nextConfig = {
       },
     ],
   },
-  output: 'standalone',
+  distDir: '.next_prod',
   env: {
     TESTING: process.env.TESTING,
   },

@@ -31,13 +31,13 @@ jobs:
       - name: 📥 Install Dependencies
         run: pnpm install
 
-      - name: 🏗️ Build Standalone Artifact
+      - name: 🏗️ Build Production Artifact
         env:
           NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET_BUILD_PLACEHOLDER }}
           NEXTAUTH_URL: 'http://localhost:3000'
           IS_DEPLOYMENT: 'true'
         run: |
-          # 1. Use production config with standalone output
+          # 1. Use production config (.next_prod, non-standalone)
           cp deploy/next.config.js next.config.js
           # 2. Build Next.js
           pnpm run build
