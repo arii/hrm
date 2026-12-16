@@ -21,6 +21,10 @@ import {
 
 // Configuration for exponential backoff
 const MAX_RECONNECT_ATTEMPTS = 10
+// On wake, an OPEN socket gets this long to answer a PING before it is
+// force-closed and reconnected (a half-open socket otherwise looks OPEN
+// forever and connect() early-returns).
+const WAKE_PONG_TIMEOUT_MS = 3000
 // The initial delay for the first reconnection attempt.
 const INITIAL_RECONNECT_DELAY = 1000 // 1 second
 // The factor by which the reconnection delay is randomized to prevent clients from reconnecting simultaneously.
@@ -273,21 +277,42 @@ export const useWebSocketLifecycle = ({
       }
     }
 
+    // Verify an apparently-OPEN socket after wake: PING, and if no PONG
+    // arrives within the wake timeout, force-close so onclose reconnects.
+    const verifySocketAfterWake = (ws: WebSocket) => {
+      ws.send(JSON.stringify({ type: 'PING' }))
+      if (pongTimeoutRef.current) {
+        clearTimeout(pongTimeoutRef.current)
+      }
+      pongTimeoutRef.current = setTimeout(() => {
+        if (wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
+          logger.warn(
+            '[WebSocketProvider] No PONG after wake. Forcing reconnect.'
+          )
+          ws.close() // Triggers the onclose reconnect logic
+        }
+      }, WAKE_PONG_TIMEOUT_MS)
+    }
+
+    const recoverAfterWake = (reason: string) => {
+      // A wake is a fresh start: stale backoff must not delay recovery.
+      reconnectAttempts.current = 0
+      const ws = wsRef.current
+      if (
+        !ws ||
+        ws.readyState === WebSocket.CLOSED ||
+        ws.readyState === WebSocket.CLOSING
+      ) {
+        logger.info(`[WebSocketProvider] ${reason}. Reconnecting...`)
+        connectRef.current()
+      } else if (ws.readyState === WebSocket.OPEN) {
+        verifySocketAfterWake(ws)
+      }
+    }
+
     const handleVisibilityChange = () => {
       if (shouldReconnect.current && document.visibilityState === 'visible') {
-        const ws = wsRef.current
-        if (
-          !ws ||
-          ws.readyState === WebSocket.CLOSED ||
-          ws.readyState === WebSocket.CLOSING
-        ) {
-          logger.info('[WebSocketProvider] Page visible again. Reconnecting...')
-          connectRef.current()
-        } else if (ws.readyState === WebSocket.OPEN) {
-          // Send an immediate ping to verify the connection is still alive
-          // after the device wakes up
-          ws.send(JSON.stringify({ type: 'PING' }))
-        }
+        recoverAfterWake('Page visible again')
       }
     }
 
@@ -296,25 +321,25 @@ export const useWebSocketLifecycle = ({
       logger.info(
         '[WebSocketProvider] Browser came online. Checking connection...'
       )
-      const ws = wsRef.current
-      if (
-        !ws ||
-        ws.readyState === WebSocket.CLOSED ||
-        ws.readyState === WebSocket.CLOSING
-      ) {
-        connectRef.current()
-      }
+      recoverAfterWake('Browser came online')
+    }
+
+    const handleOffline = () => {
+      logger.info('[WebSocketProvider] Browser went offline.')
+      setConnectionStatus('Disconnected')
     }
 
     if (typeof window !== 'undefined') {
       document.addEventListener('visibilitychange', handleVisibilityChange)
       window.addEventListener('online', handleOnline)
+      window.addEventListener('offline', handleOffline)
     }
 
     return () => {
       if (typeof window !== 'undefined') {
         document.removeEventListener('visibilitychange', handleVisibilityChange)
         window.removeEventListener('online', handleOnline)
+        window.removeEventListener('offline', handleOffline)
         if (window.__TEST_CONTROLS__) {
           if (window.__TEST_CONTROLS__.disconnect === disconnect) {
             delete window.__TEST_CONTROLS__.disconnect

@@ -79,6 +79,42 @@ const clientSessionState = new Map<
   { lastUpdate: number; accumulatedCalories: number }
 >()
 
+/** Grace after a socket disconnects before its session may be swept. */
+export const DISCONNECTED_GRACE_MS = 5 * 60_000
+
+const disconnectedSince = new Map<string, number>()
+
+/**
+ * Sweep sessions whose socket is gone. A live (OPEN) socket is never
+ * evicted, however quiet its HR data is — dashboard staleness is a display
+ * concern, not socket liveness. After disconnect, the session gets the
+ * full grace period before cleanup.
+ */
+export const sweepStaleClients = (now: number = Date.now()): string[] => {
+  const cleaned: string[] = []
+  for (const [clientId, session] of clientSessionState.entries()) {
+    const socket = clientSockets.get(clientId)
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      disconnectedSince.delete(clientId)
+      continue
+    }
+    const since = disconnectedSince.get(clientId)
+    if (since === undefined) {
+      disconnectedSince.set(clientId, now)
+      continue
+    }
+    if (
+      now - session.lastUpdate > HRM_STALE_THRESHOLD_MS &&
+      now - since >= DISCONNECTED_GRACE_MS
+    ) {
+      logger.info({ clientId }, 'Stale client detected. Cleaning up.')
+      cleanupClientSession(clientId)
+      cleaned.push(clientId)
+    }
+  }
+  return cleaned
+}
+
 const getRequestParams = (req: IncomingMessage): URLSearchParams => {
   try {
     const host = req.headers.host || 'localhost'
@@ -110,6 +146,9 @@ const cleanupClientSession = (clientId: string) => {
       { clientId: clientId, error: err },
       'Error during session cleanup'
     )
+  } finally {
+    clientSockets.delete(clientId)
+    disconnectedSince.delete(clientId)
   }
 }
 
@@ -156,15 +195,7 @@ const initSocketManager = (
   const janitor =
     process.env.NODE_ENV === 'test'
       ? undefined
-      : setInterval(() => {
-          const now = Date.now()
-          for (const [clientId, session] of clientSessionState.entries()) {
-            if (now - session.lastUpdate > HRM_STALE_THRESHOLD_MS) {
-              logger.info({ clientId }, 'Stale client detected. Cleaning up.')
-              cleanupClientSession(clientId)
-            }
-          }
-        }, 10000) // Run every 10 seconds
+      : setInterval(() => sweepStaleClients(), 10000) // Run every 10 seconds
 
   wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
     const extWs = ws as ExtWebSocket
@@ -190,10 +221,13 @@ const initSocketManager = (
     }
 
     clientSockets.set(clientId, extWs)
+    disconnectedSince.delete(clientId)
 
     extWs.isAlive = true
+    extWs.missedPongs = 0
     const onPong = () => {
       extWs.isAlive = true
+      extWs.missedPongs = 0
     }
 
     logger.info(logMeta, 'WebSocket client connected')
@@ -218,6 +252,9 @@ const initSocketManager = (
       detach()
       if (clientSockets.get(clientId) === extWs) {
         clientSockets.delete(clientId)
+        // Janitor sweeps only after the disconnect grace, so closing one
+        // tab does not wipe a session another tab still uses.
+        disconnectedSince.set(clientId, Date.now())
         logger.info({ clientId }, 'WebSocket client disconnected')
       }
     }
@@ -252,6 +289,7 @@ export const resetSocketManager = () => {
     detachSocketListeners.get(socket)?.()
   }
   clientSockets.clear()
+  disconnectedSince.clear()
 
   // Reset the timer service to ensure clean state for tests
   if (services?.tabataService) {
