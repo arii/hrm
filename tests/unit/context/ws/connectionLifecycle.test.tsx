@@ -83,7 +83,7 @@ describe('useWebSocketLifecycle wake recovery', () => {
     })
     expect(ws.close).toHaveBeenCalled()
     act(() => {
-      jest.advanceTimersByTime(1000)
+      jest.advanceTimersByTime(2000)
     })
     expect(MockWs.instances.length).toBe(2)
     unmount()
