@@ -8,7 +8,7 @@ import {
 import { useSpotifyCommand } from '@/hooks/useSpotifyCommand'
 import { useSpotifyVolumeSync } from '@/hooks/useSpotifyVolumeSync'
 import { useSyncedPlaying } from '@/lib/spotify/optimisticPlayback'
-import VolumeSlider from '../shared/VolumeSlider'
+import VolumeSlider from '@/components/shared/VolumeSlider'
 import { TransportColumn } from './TransportColumn'
 
 /**

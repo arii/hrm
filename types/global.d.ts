@@ -2,7 +2,7 @@ import { Dispatch, SetStateAction } from 'react'
 import { SpotifyService } from './interfaces'
 import { BluetoothConnectionStatus } from './bluetooth'
 import { ServerMessage } from './websocket'
-import TabataTimer from '../services/tabataTimer'
+import TabataTimer from '@/services/tabataTimer'
 
 // Define a comprehensive interface for the global test controls
 // This allows various parts of the application to attach test-specific

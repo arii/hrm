@@ -17,11 +17,11 @@ import {
   ServerMessage,
   SpotifyData,
   TimerData,
-} from '../types/websocket'
-import { getBasePath, getWebSocketURL } from '../utils/urls'
+} from '@/types/websocket'
+import { getBasePath, getWebSocketURL } from '@/utils/urls'
 
 import { INITIAL_STATE, reducer } from './webSocketReducer'
-import { ConnectedHrmData as HrmData } from '../types/websocket'
+import { ConnectedHrmData as HrmData } from '@/types/websocket'
 import { useWebSocketLifecycle } from './ws/connectionLifecycle'
 import { useTestControlsDispatch } from './ws/testHooks'
 

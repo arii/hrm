@@ -6,7 +6,7 @@ import logger from '@/utils/logger'
 import {
   DISCONNECTED_UI_REVERT_DELAY,
   OPTIMISTIC_ACTION_TIMEOUT,
-} from '../constants'
+} from '@/app/client/control/constants'
 
 interface UseTimerCommandParams {
   isServerRunning: boolean

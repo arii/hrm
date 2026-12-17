@@ -1,7 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import type { Dispatch } from 'react'
-import type { ServerMessage } from '../../types/websocket'
+import type { ServerMessage } from '@/types/websocket'
 
 export type WebSocketDispatch = Dispatch<
   ServerMessage | { type: 'RESET_STATE' }

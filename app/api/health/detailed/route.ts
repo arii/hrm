@@ -1,7 +1,7 @@
 // app/api/health/detailed/route.ts
 import { NextResponse } from 'next/server'
 import { env } from '@/lib/env'
-import { checkMemoryUsage, checkSpotifyAPI } from '../../../../lib/healthCheck'
+import { checkMemoryUsage, checkSpotifyAPI } from '@/lib/healthCheck'
 import { getInternalApiUrl } from '@/utils/urls'
 
 async function checkStatefulServices(): Promise<{

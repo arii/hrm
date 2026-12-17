@@ -2,8 +2,8 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { IncomingMessage } from 'http'
 import { Socket } from 'net'
 import { parse } from 'url'
-import { ServerMessage } from '../types/websocket.js'
-import { getBasePath } from '../utils/urls.js'
+import { ServerMessage } from '@/types/websocket'
+import { getBasePath } from '@/utils/urls'
 
 /**
  * True when a request URL targets the app websocket: /ws at root, or the

@@ -1,4 +1,4 @@
-import type { ClientCommandMessage } from '../../types/websocket'
+import type { ClientCommandMessage } from '@/types/websocket'
 
 // Offline action queue: commands sent while the socket is down are kept in
 // memory and in localStorage, then replayed when the connection opens.

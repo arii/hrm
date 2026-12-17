@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import logger from '@/utils/logger'
 import { audioManager } from '@/utils/audioManager'
 import { WS_REPLACED_CLOSE_CODE } from '@/constants/websocket'
-import type { ClientCommandMessage, ServerMessage } from '../../types/websocket'
+import type { ClientCommandMessage, ServerMessage } from '@/types/websocket'
 import type { WebSocketDispatch } from './testHooks'
 import { isTestEnvironment, markConnectionStatus } from './testHooks'
 import {

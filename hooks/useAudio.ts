@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { audioManager } from '../utils/audioManager'
+import { audioManager } from '@/utils/audioManager'
 import logger from '@/utils/logger'
 import {
   useTimerData,

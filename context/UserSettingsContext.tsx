@@ -1,7 +1,7 @@
 'use client'
 import React, { createContext, useContext, useEffect } from 'react'
-import usePersistentStorage from '../hooks/usePersistentStorage'
-import { MeasurementSystem, Gender } from '../types/core'
+import usePersistentStorage from '@/hooks/usePersistentStorage'
+import { MeasurementSystem, Gender } from '@/types/core'
 import isEqual from 'lodash/isEqual'
 
 // Directly define the preferences interface and defaults here

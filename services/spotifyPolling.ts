@@ -1,18 +1,18 @@
 import { AccessToken, SpotifyApi } from '@spotify/web-api-ts-sdk'
-import { ServerMessage, SpotifyData } from '../types/websocket'
-import { SpotifyCommandParameters, SpotifyCommand } from '../types/core'
+import { ServerMessage, SpotifyData } from '@/types/websocket'
+import { SpotifyCommandParameters, SpotifyCommand } from '@/types/core'
 import {
   SpotifyTokenManager,
   SpotifyTokenPayload,
 } from './spotifyTokenManager.js'
-import logger from '../utils/logger.server.js'
+import logger from '@/utils/logger.server'
 import {
   handleSpotifyApiError,
   logSpotifyCommandError,
 } from './spotifyApiErrorHandling.js'
-import { SpotifyService } from '../types/interfaces.js'
-import { env } from '../lib/env.js'
-import { ServiceInitializationError } from '../lib/errors.js'
+import { SpotifyService } from '@/types/interfaces'
+import { env } from '@/lib/env'
+import { ServiceInitializationError } from '@/lib/errors'
 import { SpotifyPlayerManager } from './spotifyPlayerManager.js'
 import { SpotifyDeviceManager } from './spotifyDeviceManager.js'
 import {
