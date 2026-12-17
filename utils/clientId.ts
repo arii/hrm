@@ -36,7 +36,7 @@ export const resolveClientId = (
   try {
     id = store.getItem('clientId')
   } catch {
-    id = null
+    // Unreadable store: id stays null and a fresh one is generated below.
   }
   if (!id) {
     id = generateClientId()

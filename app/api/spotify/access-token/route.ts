@@ -19,8 +19,8 @@ import { NextRequest, NextResponse } from 'next/server'
  * @returns A NextResponse object with the access token or an error.
  */
 async function getAccessToken(_req: NextRequest) {
-  let accessToken: string | null = null
   const session = await getServerSession(authOptions)
+  let accessToken: string | null
 
   if (session?.accessToken && session.error !== 'RefreshAccessTokenError') {
     accessToken = session.accessToken
