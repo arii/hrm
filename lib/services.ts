@@ -1,9 +1,9 @@
 import { env } from './env.js'
-import { ServerMessage } from '../types/websocket.js'
-import { SpotifyPolling } from '../services/spotifyPolling.js'
-import TabataTimer from '../services/tabataTimer.js'
-import { SpotifyService } from '../types/interfaces.js'
-import logger from '../utils/logger.server.js'
+import { ServerMessage } from '@/types/websocket'
+import { SpotifyPolling } from '@/services/spotifyPolling'
+import TabataTimer from '@/services/tabataTimer'
+import { SpotifyService } from '@/types/interfaces'
+import logger from '@/utils/logger.server'
 
 export interface AppServices {
   spotifyService: SpotifyService

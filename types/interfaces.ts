@@ -1,4 +1,4 @@
-import { SpotifyTokenPayload } from '../services/spotifyTokenManager'
+import { SpotifyTokenPayload } from '@/services/spotifyTokenManager'
 import { SpotifyData } from './websocket'
 import { SpotifyCommand, SpotifyCommandParameters } from './core'
 

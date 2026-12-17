@@ -1,8 +1,8 @@
 // Handles playlist-related operations for the standalone Spotify page.
 import { SpotifyApi, AccessToken } from '@spotify/web-api-ts-sdk'
-import { SpotifyPlaylistItem } from '../types/core'
-import { SPOTIFY_DEFAULT_TOKEN_EXPIRY_S } from '../constants/spotify'
-import logger from '../utils/logger.server'
+import { SpotifyPlaylistItem } from '@/types/core'
+import { SPOTIFY_DEFAULT_TOKEN_EXPIRY_S } from '@/constants/spotify'
+import logger from '@/utils/logger.server'
 
 /**
  * Fetches user playlists from Spotify API.

@@ -6,9 +6,9 @@ import BatteryChargingFullIcon from '@mui/icons-material/BatteryChargingFull'
 import BatteryFullIcon from '@mui/icons-material/BatteryFull'
 import BatteryStdIcon from '@mui/icons-material/BatteryStd'
 import BatteryAlertIcon from '@mui/icons-material/BatteryAlert'
-import UserSettings from '../UserSettings'
+import UserSettings from '@/app/client/connect/UserSettings'
 import type { UserProfileState } from '@/types/connect'
-import type { ConnectionBanner } from '../connectViewState'
+import type { ConnectionBanner } from '@/app/client/connect/connectViewState'
 
 const BatteryIcon = ({ level }: { level: number }) => {
   if (level > 90) return <BatteryFullIcon color="success" />

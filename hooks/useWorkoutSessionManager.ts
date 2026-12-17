@@ -12,20 +12,20 @@ import {
   workoutSessionStorage,
   WorkoutSessionData,
   CalorieDataPoint,
-} from '../lib/workout-session-storage'
+} from '@/lib/workout-session-storage'
 import { WorkoutStatus } from '@/types/workout'
 import {
   HeartRateZone,
   HR_ZONE_ORDER,
   calculateZoneFromMaxHr,
   toHeartRateZone,
-} from '../lib/shared/hr-zones'
+} from '@/lib/shared/hr-zones'
 import { v4 as uuidv4 } from 'uuid'
 import logger from '@/utils/logger'
 import { calculateMaxHr } from '@/utils/hrCalculations'
 import { useAppSnackbar } from './useAppSnackbar'
-import { isSessionStale } from '../lib/workout-session'
-import { estimateCaloriesBurned } from '../lib/calorie-estimation'
+import { isSessionStale } from '@/lib/workout-session'
+import { estimateCaloriesBurned } from '@/lib/calorie-estimation'
 import {
   MAX_CALORIES_PER_WORKOUT,
   TIME_GAP_THRESHOLD_SECONDS,

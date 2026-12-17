@@ -7,7 +7,7 @@ import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { formatConnectionLog } from '@/hooks/useBluetoothHRM/connectionLog'
 import logger from '@/utils/logger'
-import { SignalQualityIndicator } from '../SignalQualityIndicator'
+import { SignalQualityIndicator } from '@/app/client/connect/SignalQualityIndicator'
 
 const COPY_LABEL_RESET_MS = 2500
 

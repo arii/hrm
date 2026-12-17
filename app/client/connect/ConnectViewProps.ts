@@ -1,4 +1,4 @@
-import { WorkoutStatus } from '../../../types/workout'
+import { WorkoutStatus } from '@/types/workout'
 import { UserProfileState, HrZoneData } from '@/types/connect'
 import type { BluetoothConnectionStatus } from '@/types/bluetooth'
 

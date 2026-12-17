@@ -7,7 +7,7 @@
  * internal server use only.
  */
 import { WebSocket, Server as WebSocketServer } from 'ws'
-import { ExtWebSocket, ServerMessage } from '../types/websocket'
+import { ExtWebSocket, ServerMessage } from '@/types/websocket'
 import logger from './logger.server'
 
 /**

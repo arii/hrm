@@ -18,8 +18,8 @@ import {
   StateSnapshot,
   ExtWebSocket,
   HrmInputMessage,
-} from '../types/websocket'
-import { HrmStreamData } from '../types/core'
+} from '@/types/websocket'
+import { HrmStreamData } from '@/types/core'
 import {
   MAX_CALORIE_JUMP_PER_UPDATE,
   MAX_INITIAL_CALORIES,
@@ -31,11 +31,11 @@ import {
   ConnectionMonitor,
 } from './websocketUtils'
 import logger from './logger.server'
-import { HrmSessionManager } from '../lib/hrm/HrmSessionManager'
-import { AppServices } from '../lib/services'
-import { roundTo, objectFromNonNullishEntries } from '../lib/utils'
+import { HrmSessionManager } from '@/lib/hrm/HrmSessionManager'
+import { AppServices } from '@/lib/services'
+import { roundTo, objectFromNonNullishEntries } from '@/lib/utils'
 import { isGenericName, filterHrmData } from './hrm'
-import { WS_REPLACED_CLOSE_CODE } from '../constants/websocket'
+import { WS_REPLACED_CLOSE_CODE } from '@/constants/websocket'
 
 let getUnifiedStateSnapshot: () => StateSnapshot
 let wsServerInstance: WebSocketServer

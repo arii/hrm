@@ -1,5 +1,5 @@
 import { MeasurementSystem, Gender } from './core'
-import { HeartRateZone } from '../lib/shared/hr-zones'
+import { HeartRateZone } from '@/lib/shared/hr-zones'
 
 interface UserProfileData {
   userName: string

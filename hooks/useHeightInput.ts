@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
-import { MeasurementSystem } from '../types/core'
-import { cmToFeetAndInches, feetAndInchesToCm } from '../utils/units'
+import { MeasurementSystem } from '@/types/core'
+import { cmToFeetAndInches, feetAndInchesToCm } from '@/utils/units'
 import { validateHeightValue } from '@/lib/validation/userMetrics'
 
 interface HeightState {

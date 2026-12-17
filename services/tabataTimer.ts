@@ -5,15 +5,15 @@
  * handling transitions, sound cues, and broadcasting updates to clients.
  * It uses absolute timing (performance.now()) to maintain accuracy against drift.
  */
-import { ServerMessage } from '../types/websocket'
-import { TimerData, TimerMode, TimerPhase } from '../types/core'
+import { ServerMessage } from '@/types/websocket'
+import { TimerData, TimerMode, TimerPhase } from '@/types/core'
 import {
   DEFAULT_WORK_DURATION,
   DEFAULT_REST_DURATION,
   START_COUNTDOWN_DURATION,
   TIMER_INTERVAL,
-} from '../utils/constants.js'
-import { ConfigurationError } from '../types/errors.js'
+} from '@/utils/constants'
+import { ConfigurationError } from '@/types/errors'
 
 class TabataTimer {
   private mode: TimerMode = 'TABATA'

@@ -3,7 +3,7 @@ import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
 import Typography from '@mui/material/Typography'
 import { FOOTER_RESERVE_RESPONSIVE } from '@/constants/layout'
-import type { ConnectViewState } from '../connectViewState'
+import type { ConnectViewState } from '@/app/client/connect/connectViewState'
 import {
   ConnectButton,
   HrSection,
@@ -18,8 +18,8 @@ import {
 } from './ConnectStatusViews'
 import ResetSection from './ResetSection'
 import { ConnectionDetails, ReloadFallback } from './ConnectionDiagnostics'
-import WorkoutControls from '../WorkoutControls'
-import type { ConnectViewProps } from '../ConnectViewProps'
+import WorkoutControls from '@/app/client/connect/WorkoutControls'
+import type { ConnectViewProps } from '@/app/client/connect/ConnectViewProps'
 
 interface ConnectMainProps {
   view: ConnectViewProps

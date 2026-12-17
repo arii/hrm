@@ -1,6 +1,6 @@
 // File: app/api/debug/spotify-token-status/route.ts
 import { NextResponse } from 'next/server'
-import { SpotifyTokenManager } from '../../../../services/spotifyTokenManager'
+import { SpotifyTokenManager } from '@/services/spotifyTokenManager'
 import { debugAccessDenied } from '@/lib/debug-guard'
 import { env } from '@/lib/env'
 import logger from '@/utils/logger.server'

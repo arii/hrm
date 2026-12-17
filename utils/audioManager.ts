@@ -7,7 +7,7 @@
 
 import { getBasePath } from './urls'
 import logger from './logger'
-import type { BeepPreference } from '../types/websocket'
+import type { BeepPreference } from '@/types/websocket'
 
 // Beep preferences persist under their own keys, never the Spotify music
 // volume keys, so beeps and music cannot move each other.

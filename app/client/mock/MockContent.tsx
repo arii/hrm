@@ -11,10 +11,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useState } from 'react'
 import { useWebSocketConnection } from '@/context/WebSocketContext'
-import {
-  HrmInputMessage,
-  HrmMetadataUpdateMessage,
-} from '../../../types/websocket'
+import { HrmInputMessage, HrmMetadataUpdateMessage } from '@/types/websocket'
 import type { Gender } from '@/types/core'
 import { calculateZoneFromMaxHr, toHeartRateZone } from '@/lib/shared/hr-zones'
 import { calculateMaxHr } from '@/utils/hrCalculations'

@@ -1,7 +1,7 @@
 import { Device, SpotifyApi } from '@spotify/web-api-ts-sdk'
-import { SpotifyDevice } from '../types/core'
-import { ServerMessage, SpotifyData } from '../types/websocket'
-import logger from '../utils/logger.server.js'
+import { SpotifyDevice } from '@/types/core'
+import { ServerMessage, SpotifyData } from '@/types/websocket'
+import logger from '@/utils/logger.server'
 import { isTransientConnectionTimeout } from './spotifyBackoff.js'
 
 type DevicePollResult = 'ok' | 'transient-timeout' | 'error'
