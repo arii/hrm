@@ -22,7 +22,8 @@ const waitForPort = async (
     // Re-throw with port context and stack trace
     const err = error as Error
     throw new Error(
-      `Timeout waiting for port ${port}. Error: ${err.message}\nStack: ${err.stack}`
+      `Timeout waiting for port ${port}. Error: ${err.message}\nStack: ${err.stack}`,
+      { cause: error }
     )
   }
 }
@@ -43,7 +44,9 @@ test.describe('Infrastructure & Scripts', () => {
       }
       console.error('Lint Output:', execError.stdout?.toString())
       console.error('Lint Errors:', execError.stderr?.toString())
-      throw new Error(`Linting failed with status ${execError.status}`)
+      throw new Error(`Linting failed with status ${execError.status}`, {
+        cause: error,
+      })
     }
   })
 
