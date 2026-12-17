@@ -102,7 +102,7 @@ describe('ConnectionMonitor', () => {
     expect(logger.info).toHaveBeenCalledWith('ConnectionMonitor stopped.')
   })
 
-  it('should terminate a client if isAlive is false', () => {
+  it('should terminate a client only after 3 consecutive missed pongs', () => {
     connectionMonitor = new ConnectionMonitor(mockWss, WATCHDOG_INTERVAL)
     const unresponsiveClient = new MockWebSocket()
     unresponsiveClient.isAlive = false // Simulate a client that missed a pong
@@ -110,11 +110,15 @@ describe('ConnectionMonitor', () => {
 
     connectionMonitor.start()
     jest.advanceTimersByTime(WATCHDOG_INTERVAL)
+    expect(unresponsiveClient.terminate).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(WATCHDOG_INTERVAL)
+    expect(unresponsiveClient.terminate).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(WATCHDOG_INTERVAL)
 
     expect(unresponsiveClient.terminate).toHaveBeenCalledTimes(1)
     expect(logger.warn).toHaveBeenCalledWith(
-      { clientId: unresponsiveClient.clientId },
-      'Terminating stale WebSocket connection due to missed heartbeat.'
+      expect.objectContaining({ clientId: unresponsiveClient.clientId }),
+      'Terminating stale WebSocket connection due to missed heartbeats.'
     )
   })
 
@@ -166,7 +170,9 @@ describe('ConnectionMonitor', () => {
     expect(client3.ping).toHaveBeenCalledTimes(1)
     expect(client3.terminate).not.toHaveBeenCalled()
 
-    // Check unresponsive client
+    // Unresponsive client is terminated only after 3 missed pongs total.
+    expect(client2.terminate).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(WATCHDOG_INTERVAL * 2)
     expect(client2.terminate).toHaveBeenCalledTimes(1)
   })
 

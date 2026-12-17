@@ -29,7 +29,7 @@ Without updates to the build and deployment pipeline, the workflow would fail be
 
 This folder centralizes production configuration to prevent regressions:
 
-- **next.config.js** - Deployment config with `output: 'standalone'`
+- **next.config.js** - Deployment config (non-standalone, `distDir: '.next_prod'`; standalone removed in #9975 because the custom server is the intended entry and Next warns on every startup otherwise)
 - **ecosystem.config.cjs** - PM2 process management config
 - **start-production.sh** - Production startup script with validation
 - **README.md** (this file) - Documentation of the temporary fix
@@ -39,7 +39,7 @@ The workflow now:
 1. Copies `deploy/next.config.js` to the project root before building for deployment
 2. Sets `IS_DEPLOYMENT=true` environment variable
 3. Uses `deploy/` config files in the release artifact
-4. Packages `.next/standalone` for deployment
+4. Packages `.next_prod` plus production dependencies for deployment
 
 ## How It Works
 
@@ -124,6 +124,17 @@ For now, this folder serves as a temporary bridge to prevent regression while th
 | server.ts                    | Add IS_DEPLOYMENT check for nextDir/staticPath    | Support both dev and deployment paths                  |
 | scripts/package.sh           | Copy from deploy/ instead of root; use .next_prod | Centralize production config; use correct build output |
 | deploy/start-production.sh   | Updated                                           | Production startup script                              |
+
+## Known log noise (audited #9975)
+
+- **DEP0169 `url.parse()` deprecation**: no repo code calls `url.parse`
+  (grep over app/components/context/hooks/lib/services/utils/server.ts is
+  clean). The caller is `openid-client`, a dependency of `next-auth`,
+  visible in the built chunks. Not fixable from this repo without a
+  next-auth/openid-client upgrade; re-check after such an upgrade.
+- **Spotify 401 stacks**: handled `ApiError`s (e.g. unauthenticated
+  `/api/spotify/playlists`) are logged at warn without the error object, so
+  no stack trace; the response is a clean `{error}` JSON with the status.
 
 ## GitHub Actions Runner
 

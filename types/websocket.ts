@@ -25,6 +25,7 @@ import { GenderSchema } from '@/lib/validation/schemas'
 export interface ExtWebSocket extends WebSocket {
   clientId: string
   isAlive: boolean
+  missedPongs?: number
   clientType?: 'dashboard' | 'controller'
 }
 
