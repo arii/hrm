@@ -60,7 +60,7 @@
     "knip": "knip",
     "audit:fallow": "npx -y fallow@3.39.0",
     "generate:openapi": "ts-node --esm scripts/generate-openapi.ts",
-    "prepare": "husky"
+    "prepare": "if command -v husky >/dev/null 2>&1; then husky; fi"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
