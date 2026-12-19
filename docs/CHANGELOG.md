@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.34.1](https://github.com/arii/hrm/compare/hrm-v0.34.0...hrm-v0.34.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* make husky prepare script conditional ([#9979](https://github.com/arii/hrm/issues/9979)) ([0667451](https://github.com/arii/hrm/commit/0667451f80b508c9d0763ce3e67c66a86f05abe5))
+* **ws:** resend HR sample after reconnect ([#9982](https://github.com/arii/hrm/issues/9982)) ([fadf3c9](https://github.com/arii/hrm/commit/fadf3c9fc7adb5ce1bfb58967ad4ac054e44f331))
+
 ## [0.34.0](https://github.com/arii/hrm/compare/hrm-v0.33.2...hrm-v0.34.0) (2026-12-16)
 
 
