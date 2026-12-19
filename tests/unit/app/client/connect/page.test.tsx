@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import ConnectPage from '@/app/client/connect/page'
 import {
   UserSettingsContext,
@@ -12,6 +12,11 @@ import { WebSocketProvider } from '@/context/WebSocketContext'
 import { toDisplay } from '@/utils/units'
 import useBluetoothHRM from '@/hooks/useBluetoothHRM'
 import { useWorkoutSessionManager } from '@/hooks/useWorkoutSessionManager'
+
+jest.mock('lodash.throttle', () => ({
+  __esModule: true,
+  default: (fn: (...args: unknown[]) => unknown) => fn,
+}))
 
 // Correctly mock the hooks
 const mockConnectAndStream = jest.fn().mockResolvedValue(true)
@@ -54,9 +59,10 @@ jest.mock('@/hooks/useWorkoutSessionManager', () => ({
 }))
 
 const mockSendData = jest.fn()
+let mockConnectionStatus = 'Connected'
 jest.mock('@/context/WebSocketContext', () => ({
   useWebSocketConnection: () => ({
-    connectionStatus: 'Connected',
+    connectionStatus: mockConnectionStatus,
     sendData: mockSendData,
   }),
   WebSocketProvider: ({ children }: { children: React.ReactNode }) => (
@@ -109,6 +115,7 @@ describe('ConnectPage', () => {
   let consoleErrorSpy: jest.SpyInstance
 
   beforeEach(() => {
+    mockConnectionStatus = 'Connected'
     setUserSettings = jest.fn()
     providerProps = {
       value: [mockUserSettings, setUserSettings],
@@ -192,6 +199,55 @@ describe('ConnectPage', () => {
           age: 30,
         },
       })
+    })
+  })
+
+  it('resends the latest HR sample when the WebSocket reconnects after a server restart', async () => {
+    const { rerender } = renderWithProviders(<ConnectPage />, { providerProps })
+    const bluetoothOptions = jest.mocked(useBluetoothHRM).mock.calls.at(-1)?.[0]
+    expect(bluetoothOptions).toBeDefined()
+
+    await act(async () => {
+      bluetoothOptions!.onHeartRateUpdate(142)
+    })
+
+    await waitFor(() => {
+      expect(mockSendData).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'HRM_INPUT',
+          data: expect.objectContaining({ value: 142 }),
+        })
+      )
+    })
+
+    const samplesAfterFirstPacket = mockSendData.mock.calls.filter(
+      ([message]) =>
+        message?.type === 'HRM_INPUT' && message.data?.value === 142
+    ).length
+
+    mockConnectionStatus = 'Disconnected'
+    rerender(
+      <WebSocketProvider>
+        <UserSettingsContext.Provider {...providerProps}>
+          <ConnectPage />
+        </UserSettingsContext.Provider>
+      </WebSocketProvider>
+    )
+    mockConnectionStatus = 'Connected'
+    rerender(
+      <WebSocketProvider>
+        <UserSettingsContext.Provider {...providerProps}>
+          <ConnectPage />
+        </UserSettingsContext.Provider>
+      </WebSocketProvider>
+    )
+
+    await waitFor(() => {
+      const matchingCalls = mockSendData.mock.calls.filter(
+        ([message]) =>
+          message?.type === 'HRM_INPUT' && message.data?.value === 142
+      )
+      expect(matchingCalls.length).toBeGreaterThan(samplesAfterFirstPacket)
     })
   })
 
