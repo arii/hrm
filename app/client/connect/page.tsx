@@ -213,7 +213,14 @@ export default function ConnectPage() {
         zone: heartRateZone,
       },
     })
-  }, [currentHR, caloriesBurned, percentage, heartRateZone, throttledSend])
+  }, [
+    connectionStatus,
+    currentHR,
+    caloriesBurned,
+    percentage,
+    heartRateZone,
+    throttledSend,
+  ])
 
   useEffect(() => {
     if (consecutiveSlowPackets === SLOW_PACKET_WARNING_THRESHOLD)

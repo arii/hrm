@@ -11,7 +11,7 @@ import {
   sweepStaleClients,
 } from '../../utils/socketManager'
 import { AppServices } from '../../lib/services'
-import { StateSnapshot } from '../../types/websocket'
+import { ServerMessage, StateSnapshot } from '../../types/websocket'
 
 jest.setTimeout(15000)
 
@@ -35,6 +35,27 @@ const connectClient = (port: number, clientId?: string): Promise<WebSocket> =>
     )
     ws.on('open', () => resolve(ws))
     ws.on('error', reject)
+  })
+
+const waitForMessage = <T>(
+  ws: WebSocket,
+  predicate: (message: T) => boolean,
+  timeoutMs = 3000
+): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      ws.off('message', onMessage)
+      reject(new Error('Timed out waiting for matching message'))
+    }, timeoutMs)
+    const onMessage = (data: Buffer) => {
+      const message = JSON.parse(data.toString()) as T
+      if (predicate(message)) {
+        clearTimeout(timeout)
+        ws.off('message', onMessage)
+        resolve(message)
+      }
+    }
+    ws.on('message', onMessage)
   })
 
 describe('ConnectionMonitor missed-pong policy (real sockets)', () => {
@@ -121,6 +142,67 @@ describe('stale sweep (real sockets via initSocketManager)', () => {
     resetSocketManager()
     wss.clients.forEach((client) => client.terminate())
     await new Promise<void>((resolve) => wss.close(() => resolve()))
+  })
+
+  it('accepts HRM input after a socket-manager restart resets server memory', async () => {
+    const clientId = 'restart-resume-client'
+    const first = await connectClient(port, clientId)
+    const firstAck = waitForMessage<ServerMessage>(
+      first,
+      (message) =>
+        message.type === 'HRM_UPDATE' &&
+        message.payload.some(
+          (client) => client.clientId === clientId && client.value === 136
+        )
+    )
+    first.send(
+      JSON.stringify({
+        type: 'HRM_INPUT',
+        data: { value: 136, name: 'Restart Resume' },
+      })
+    )
+    await firstAck
+    first.terminate()
+    await waitFor(() => wss.clients.size === 0)
+
+    resetSocketManager()
+    await new Promise<void>((resolve) => wss.close(() => resolve()))
+
+    wss = new WebSocketServer({ port: 0 })
+    await new Promise<void>((resolve) => wss.on('listening', resolve))
+    port = (wss.address() as AddressInfo).port
+    initSocketManager(
+      wss,
+      () => ({}) as unknown as StateSnapshot,
+      {} as unknown as AppServices
+    )
+
+    const reconnected = await connectClient(port, clientId)
+    const resumed = waitForMessage<ServerMessage>(
+      reconnected,
+      (message) =>
+        message.type === 'HRM_UPDATE' &&
+        message.payload.some(
+          (client) => client.clientId === clientId && client.value === 137
+        )
+    )
+    reconnected.send(
+      JSON.stringify({
+        type: 'HRM_INPUT',
+        data: { value: 137, name: 'Restart Resume' },
+      })
+    )
+    const update = (await resumed) as Extract<
+      ServerMessage,
+      { type: 'HRM_UPDATE' }
+    >
+    expect(
+      update.payload.find((client) => client.clientId === clientId)
+    ).toMatchObject({
+      name: 'Restart Resume',
+      value: 137,
+    })
+    reconnected.close()
   })
 
   it('never evicts an OPEN socket, and cleans up only after disconnect grace', async () => {
