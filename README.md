@@ -66,17 +66,9 @@ Status is based on the code, the unit and Playwright tests, and the docs as of t
 | Experiments tab (`/client/experimental`)                                             | Experimental    | Session recording and analytics stored in browser storage only. Has unit tests and `vrt-experimental.spec.ts`, but it is not part of the live workout flow described in [VISION](docs/VISION.md). |
 | Debug pages and `/api/debug/*`                                                       | Experimental    | Gated by `lib/debug-gate.ts` and `lib/debug-guard.ts` for production. Intended for diagnostics, not end users.                                                                                    |
 | Google OAuth local flow (`tests/playwright/oauth`)                                   | Experimental    | The spec is skipped when `CI` is set, so it only runs on a developer machine with a Chrome profile.                                                                                               |
-| Strava activity upload                                                               | Not implemented | No Strava code exists. It is described in [PRIVACY](docs/PRIVACY.md) and [VISION](docs/VISION.md) as planned.                                                                                     |
 | Broken                                                                               | None known      | No failing or skipped-because-broken tests. The only skipped Playwright tests are the OAuth local test and the lint and `build:server` checks in `infrastructure.spec.ts`.                        |
 
-## 🔒 Strava Compliance & Privacy
-
-**Data Usage Disclaimer:**
-This application is a **local data generator**.
-
-- **Live Dashboard:** The heart rate tiles and group displays shown in screenshots utilize **direct Bluetooth sensor data**. They do **not** display data fetched from Strava, complying with Strava API Brand Guidelines regarding user privacy.
-- **AI Features:** Any AI/LLM integration (e.g., Gemini) analyzes strictly **local project metadata** or **locally recorded Bluetooth logs**. No data fetched from the Strava API is ever sent to AI models.
-- **Strava Integration:** Planned, not implemented yet. No Strava code exists in the repository today. The intent is **upload only** of completed activities (write-only).
+See [Privacy](docs/PRIVACY.md) for how the dashboard handles heart rate data.
 
 ## Quick Start
 

@@ -53,12 +53,10 @@ The dashboard is a broadcast screen, not an app. Interactive controls on it are 
 
 - Heart rate data is never written to a server database, file or log. The server keeps only the latest readings in memory for live display and drops them when a device goes offline or idles out (`HRM_SESSION_TTL_MS`, 30 minutes by default).
 - Workout history (HR and calorie history for the Experiments tab) lives only in each user's own browser storage on their own device. It belongs to that user, not the server. Do not add server-side copies or sync.
-- Exception, Strava: when the owner uploads a workout to Strava, the server may hold the owner's own workout in memory until it is uploaded or discarded. Nothing is written to disk, and no other attendee's data is held.
 - Logs must not contain HR values, names or ages at info level or above.
 
 ## Direction (owner-approved, not yet scheduled)
 
-- Strava: upload a completed workout on request (write-only), following the Strava exception under Privacy.
 - Previous workouts: pull an earlier revision of the workout doc, or reuse workouts from `arii/previous_workouts`, to pick or generate today's workout.
 - Decouple timer, Spotify and workout cards so each can change without touching the others, with no behavior change.
 - Extract the Bluetooth HRM code into a reusable standalone package.

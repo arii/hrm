@@ -12,7 +12,7 @@ We need a secure and flexible authentication solution for the HRM application. T
 ## Decision Drivers
 
 - The need for a secure and battle-tested authentication library.
-- The desire to support multiple OAuth providers (e.g., Spotify, Strava).
+- Support for Spotify OAuth.
 - The need for a solution that handles session management and token handling.
 - The goal of having a solution that is easy to integrate with Next.js.
 
