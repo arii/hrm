@@ -1,6 +1,6 @@
 /* style.css - Modern SaaS Theme */
 :root {
-  --primary: #FC5200; /* Strava Orange for accents */
+  --primary: #FC5200;
   --dark: #1F1F1F;
   --light: #F7F7F7;
   --white: #FFFFFF;
@@ -96,15 +96,6 @@ a { text-decoration: none; color: inherit; transition: color 0.2s; }
 .hero-content { flex: 1; }
 .hero-image { flex: 1; box-shadow: var(--shadow); border-radius: var(--radius); overflow: hidden; }
 .hero-image img { width: 100%; height: auto; display: block; }
-
-/* Connect Button - Official Strava Style */
-.btn-connect {
-  display: inline-block;
-  background: transparent;
-  padding: 0;
-  border: none;
-}
-.btn-connect img { height: 48px; }
 
 /* Features Grid */
 .features-grid {

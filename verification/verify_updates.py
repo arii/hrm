@@ -21,7 +21,7 @@ def run():
         how_it_works = page.locator("#how-it-works")
         how_it_works.screenshot(path="verification/how_it_works.png")
 
-        # Take a screenshot of the Footer to verify Strava logo removal
+        # Capture the footer and its legal links.
         footer = page.locator("footer")
         footer.screenshot(path="verification/footer.png")
 

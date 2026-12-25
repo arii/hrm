@@ -65,13 +65,13 @@
             <h1>Privacy Policy</h1>
             <p class="last-updated">Last Updated: December 9, 2025</p>
 
-            <p><strong>arii/hrm</strong> ("the Project," "we") is an open-source web application. This Privacy Policy explains how we handle your data, specifically regarding our planned integrations with Strava and active integrations with Spotify.</p>
+            <p><strong>arii/hrm</strong> ("the Project," "we") is an open-source web application. This Privacy Policy explains how we handle your heart rate data and the Spotify integration.</p>
 
             <h2>1. Introduction</h2>
-            <p><strong>arii/hrm</strong> is designed to prioritize your privacy. We process your health data locally on your device in real-time. We do not store your personal health information on our servers.</p>
+            <p><strong>arii/hrm</strong> is designed to prioritize your privacy. The dashboard displays readings streamed from your device. The server does not write heart rate data to disk or logs.</p>
 
             <div class="highlight">
-                <strong>Our Core Privacy Promise:</strong> Your health data stays on your device. We believe in data minimization and only process data necessary for the functionality of the app.
+                <strong>Our Core Privacy Promise:</strong> Your workout history stays on your device. We believe in data minimization and only process data necessary for the functionality of the app.
             </div>
 
             <h2>2. Data Collection & Usage</h2>
@@ -82,29 +82,13 @@
                 <li>Current heart rate (beats per minute)</li>
                 <li>Heart rate zone information</li>
             </ul>
-            <p><strong>Important:</strong> All heart rate data is streamed via Bluetooth for real-time visualization. This data is processed in your browser's memory and is <strong>not stored on our servers</strong>. When you close the application or end your session, this data is immediately discarded.</p>
+            <p><strong>Important:</strong> The connect page receives readings via Bluetooth and streams them to the dashboard. People viewing the dashboard can see the live readings.</p>
 
             <h3>Workout Session Data</h3>
             <p>If you choose to save workout summaries (duration, average heart rate, zones), this data is stored locally on your device only. We never transmit or store this information on external servers.</p>
 
             <h2>3. Third-Party Services & Attribution</h2>
             <p>Our service integrates with the following platforms. Your use of these integrations is subject to their respective privacy policies:</p>
-
-            <h3>Strava Integration (In Development)</h3>
-            <p><em>Note: This feature is currently in development. When active:</em></p>
-            <p>When you connect your Strava account, we request access to:</p>
-            <ul>
-                <li><strong>Strava Profile:</strong> We access your profile solely to display your avatar and name on your personal dashboard</li>
-                <li><strong>Activity Data:</strong> We access your playback state (current activity) to visualize and synchronize with your workout timer</li>
-            </ul>
-
-            <div class="highlight">
-                <p><strong>Strava Data Usage Commitment:</strong></p>
-                <p>We do not use Strava data for any purpose other than providing the <strong>arii/hrm</strong> functionality to you. We comply fully with Strava's API Agreement and Brand Guidelines. Strava activity data is only used to display your workout metrics during active sessions and is never stored, analyzed for other purposes, sold, or shared with third parties.</p>
-                <p>We do not manipulate, store, or redistribute this content. Use of Strava features is subject to the <a href="https://www.strava.com/legal/terms" target="_blank">Strava Terms of Service</a>.</p>
-            </div>
-
-            <p><strong>Strava Attribution:</strong> Some activity data displayed in this application may originate from Garmin devices. We acknowledge that this data is sourced from Garmin via Strava. Garmin is a trademark of Garmin Ltd or its subsidiaries.</p>
 
             <h3>Spotify Integration</h3>
             <p>When you authorize Spotify, we access:</p>
@@ -122,24 +106,16 @@
                 <li><strong>Attribution:</strong> All Spotify content, including visual names and cover art, is attributed to Spotify</li>
             </ul>
 
-            <h3>Garmin Data</h3>
-            <p>We use the Strava API to sync and display activity data. In compliance with Strava API Brand Guidelines:</p>
-            <ul>
-                <li>We do not use Strava data for any purpose other than providing the <strong>arii/hrm</strong> functionality to you</li>
-                <li>We acknowledge that data may be sourced from Garmin via Strava</li>
-                <li>Garmin is a trademark of Garmin Ltd or its subsidiaries</li>
-            </ul>
-
             <h2>4. Data Retention and Deletion</h2>
 
             <div class="highlight">
-                <strong>We do not store your health data.</strong>
+                <strong>The server does not persist heart rate data.</strong>
             </div>
 
-            <p>All heart rate and workout data is processed in real-time on your device or our application when you close the application or end the session. This data is discarded immediately after your workout session ends unless you explicitly choose to upload it to a connected third-party service.</p>
+            <p>The server keeps recent readings in memory for live display. Saved workout history stays in your browser storage.</p>
 
             <h3>Account Disconnection</h3>
-            <p>You may disconnect your Strava or Spotify accounts at any time via the "Settings" menu in the app. Upon disconnection, all authentication tokens are immediately permanently deleted from our system. You may also revoke access directly via the Strava Apps Settings pages or Spotify Apps Settings pages.</p>
+            <p>You may revoke access to your Spotify account through Spotify’s Apps settings.</p>
 
             <h2>5. Data Security</h2>
             <p>We implement appropriate technical measures to protect your information:</p>
@@ -154,8 +130,8 @@
             <p>You maintain full control of your data:</p>
             <ul>
                 <li><strong>Access:</strong> You can view all data displayed in the application in real-time</li>
-                <li><strong>Deletion:</strong> Close the app to immediately discard all session data</li>
-                <li><strong>Disconnect:</strong> Revoke third-party integrations at any time through app settings or directly through Strava/Spotify</li>
+                <li><strong>Deletion:</strong> Clear the site’s browser data to remove saved workout history</li>
+                <li><strong>Disconnect:</strong> Revoke third-party integrations at any time through app settings or directly through Spotify</li>
                 <li><strong>Data Portability:</strong> Any data you choose to save locally can be exported from your device</li>
             </ul>
 
@@ -197,8 +173,7 @@
         </p>
 
         <div style="color: #999; font-size: 0.75rem; line-height: 1.5; max-width: 600px; margin: 0 auto;">
-          <p style="margin: 5px 0;">This application is not affiliated with, endorsed by, or sponsored by Strava, Inc. or Spotify AB.</p>
-          <p style="margin: 5px 0;">"Strava" and the Strava Logo are trademarks of Strava, Inc.</p>
+          <p style="margin: 5px 0;">This application is not affiliated with, endorsed by, or sponsored by Spotify AB.</p>
           <p style="margin: 5px 0;">"Spotify" and the Spotify Logo are trademarks of Spotify AB.</p>
         </div>
 
